@@ -1,0 +1,42 @@
+LiteLaunch - cum il pui online (o singura data)
+================================================
+
+Rezultatul: oamenii descarca UN fisier, LiteLaunch-Setup.exe, dau dublu-click,
+si launcherul se instaleaza cu iconita pe Desktop. Fara Python, fara arhive.
+
+1. Fa-ti cont pe github.com (gratuit).
+2. Sus-dreapta "+" -> "New repository". Nume: LiteLaunch. Public. "Create repository".
+3. Pe pagina noului repository: "uploading an existing file".
+   Trage in browser TOT continutul folderului LiteLaunch (inclusiv folderul .github),
+   apoi "Commit changes".
+4. Settings -> Secrets and variables -> Actions -> tab "Variables" -> "New repository variable":
+   Name: AZURE_CLIENT_ID   Value: Client ID-ul aplicatiei tale din Azure
+   (asa utilizatorii nu mai trebuie sa introduca nimic, doar apasa "Login Microsoft").
+5. Prima versiune: "Releases" (dreapta) -> "Create a new release" -> "Choose a tag":
+   scrie v1.0.0 -> "Create new tag" -> "Publish release".
+6. Asteapta ~5 minute (tab-ul "Actions" arata progresul). Pe pagina release-ului apare
+   LiteLaunch-Setup.exe. Linkul permanent de descarcare pentru site-ul tau:
+   https://github.com/NUMELE-TAU/LiteLaunch/releases/latest/download/LiteLaunch-Setup.exe
+
+Versiuni noi: modifici fisierele, apoi faci un release nou (v1.0.1, v1.0.2 ...).
+
+AZURE (o singura data): portal.azure.com -> App registrations -> New registration,
+"Personal Microsoft accounts only", Redirect URI "Public client/native" = http://localhost:28562.
+Pentru un launcher public, Mojang trebuie sa aprobe aplicatia pentru API-ul Minecraft
+(formularul: aka.ms/mce-reviewappid).
+
+AVERTISMENT WINDOWS: fara certificat de semnare a codului, Windows SmartScreen va arata
+"Windows protected your PC" la primele descarcari (utilizatorii apasa "More info" -> "Run anyway").
+Dispare cu un certificat de semnare (Code Signing, ~100-400 EUR/an) sau dupa ce
+fisierul capata reputatie din multe descarcari.
+
+SITE-UL (gratuit, pe GitHub Pages)
+==================================
+Site-ul e in folderul docs (index.html + garderoba.html).
+1. Pe GitHub deschide docs/index.html -> creionul (Edit) -> cauta linia
+   const REPO="NUMELE-TAU/LiteLaunch";
+   si pune numele tau de GitHub in loc de NUMELE-TAU -> Commit changes.
+2. Settings -> Pages -> Source: "Deploy from a branch" -> Branch: main, folder: /docs -> Save.
+3. In 1-2 minute site-ul e online la: https://NUMELE-TAU.github.io/LiteLaunch/
+   Butoanele "Descarca" duc direct la ultimul LiteLaunch-Setup.exe.
+Domeniu propriu (ex. litelaunch.ro): il cumperi, apoi Settings -> Pages -> Custom domain.
