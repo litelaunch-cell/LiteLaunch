@@ -23,10 +23,16 @@ jobs:
         shell: python
         env:
           CID: ${{ vars.AZURE_CLIENT_ID }}
+          TAG: ${{ github.ref_name }}
         run: |
           import os, pathlib
           p = pathlib.Path("litelaunch.py")
-          p.write_text(p.read_text(encoding="utf-8").replace('CLIENT_ID = ""', f'CLIENT_ID = "{os.environ.get("CID","").strip()}"', 1), encoding="utf-8")
+          import re
+          s = p.read_text(encoding="utf-8").replace('CLIENT_ID = ""', f'CLIENT_ID = "{os.environ.get("CID","").strip()}"', 1)
+          tag = os.environ.get("TAG", "")
+          if tag.startswith("v"):
+              s = re.sub(r'^VERSION = "[^"]*"', f'VERSION = "{tag[1:]}"', s, count=1, flags=re.M)
+          p.write_text(s, encoding="utf-8")
 
       - name: Construieste LiteLaunch.exe
         run: |
