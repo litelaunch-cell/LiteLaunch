@@ -116,6 +116,10 @@ nav.side{background:var(--side);display:flex;flex-direction:column;align-items:c
     <label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="showAll"><span data-t="all_versions"></span></label>
     <label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="snap"><span data-t="snapshots"></span></label>
   </div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin:14px 20px 0">
+    <button class="btn" id="prep" data-t="prep_only"></button>
+    <button class="btn" id="toOff" data-t="to_official"></button>
+  </div>
   <div class="quick">
     <div class="q"><div class="ic" style="background:#2b3d55"><svg width="20" height="20" viewBox="0 0 24 24" fill="#8fc1ff"><path d="M4 7h16v10H4zM7 4h2v3H7zm4 0h2v3h-2zm4 0h2v3h-2zM7 17h2v3H7zm4 0h2v3h-2zm4 0h2v3h-2z"/></svg></div>
       <div class="grow"><b id="ramTxt">RAM</b><small id="pcTxt"></small></div></div>
@@ -282,7 +286,8 @@ nav.side{background:var(--side);display:flex;flex-direction:column;align-items:c
   <div id="step2" hidden><h1 data-t="onb_login_t"></h1><p data-t="onb_login_d"></p>
     <div id="onbCid" hidden style="margin-bottom:16px"><p data-t="onb_cid" style="margin-bottom:8px"></p><input id="onbCidIn" style="width:100%;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px"></div>
     <button class="ms" id="onbLogin"><i><b style="background:#f25022"></b><b style="background:#7fba00"></b><b style="background:#00a4ef"></b><b style="background:#ffb900"></b></i><span data-t="onb_btn"></span></button>
-    <p id="onbWait" style="margin-top:16px" hidden data-t="onb_wait"></p></div>
+    <p id="onbWait" style="margin-top:16px" hidden data-t="onb_wait"></p>
+    <p style="margin-top:18px"><button id="onbSkip" data-t="skip" style="border:0;background:transparent;color:var(--mut);text-decoration:underline;font-size:14px"></button></p></div>
 </div></div>
 <div class="ov" id="upd"><div class="box"><div class="logo"></div><h1 id="updT"></h1><p data-t="upd_d"></p><div class="upbar"><div id="updBar"></div></div></div></div>
 
@@ -339,6 +344,9 @@ window.LL={on(k,d){
   if(k==="mod_failed"){const b=document.querySelector(`[data-slug="${CSS.escape(d)}"]`);if(b){b.textContent=t("error");b.disabled=false}}
   if(k==="server"){$("sip").textContent=d.on?t("friends_ip",{ip:d.ip}):t("srv_off");$("sstart").disabled=!!d.on}
   if(k==="server_log"){const s=$("slog");s.textContent+=d+"\n";s.scrollTop=s.scrollHeight}
+  if(k==="prepared"||k==="official_done"){$("prep").disabled=$("toOff").disabled=$("play").disabled=false;$("pbar").style.width="100%";
+    const m=k==="prepared"?t("prepared_msg",{v:d}):t("official_msg",{v:d});$("status").textContent=m;toast(m)}
+  if(k==="failed"){$("prep").disabled=$("toOff").disabled=false}
   if(k==="update_progress")$("updBar").style.width=(d*100)+"%";
   if(k==="update_failed")$("upd").classList.remove("on");
 }};
@@ -389,6 +397,16 @@ $("play").addEventListener("click",async()=>{
   if(r.error)return;
   $("play").disabled=true;$("play").textContent=t("starting");$("pbar").style.width="0";$("status").textContent=t("preparing");
 });
+
+/* doar instalare / launcherul oficial */
+async function prepare(official){
+  const r=await api.prepare_only(opts(),official);
+  if(r.error==="no_official"){toast(t("no_official"));return}
+  if(r.error)return;
+  $("prep").disabled=$("toOff").disabled=$("play").disabled=true;$("pbar").style.width="0";$("status").textContent=t("preparing");
+}
+$("prep").addEventListener("click",()=>prepare(false));
+$("toOff").addEventListener("click",()=>prepare(true));
 
 /* moduri / resource packs / shadere */
 let ptype="mod";
@@ -460,6 +478,7 @@ function showOnboarding(step){
 $("langs").addEventListener("click",e=>{const b=e.target.closest("[data-lang]");if(!b)return;pick=b.dataset.lang;lang=pick;applyLang();
   document.querySelectorAll("#langs button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.lang===pick?"true":"false"))});
 $("onbNext").addEventListener("click",async()=>{lang=pick;await api.set_lang(lang);applyLang();if(st.account)$("onb").classList.remove("on");else showOnboarding(2)});
+$("onbSkip").addEventListener("click",()=>$("onb").classList.remove("on"));
 $("onbLogin").addEventListener("click",async()=>{
   if(st.needs_client_id){const c=$("onbCidIn").value.trim();if(!c){$("onbCidIn").focus();return}await api.set_client_id(c);st.needs_client_id=false;$("onbCid").hidden=true}
   if(await doLogin())$("onbWait").hidden=false;
