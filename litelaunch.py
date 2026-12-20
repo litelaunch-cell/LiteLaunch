@@ -47,7 +47,7 @@ except ImportError as _e:
     _fatal(f"Lipseste o componenta ({_e.name}).\nRuleaza: pip install -r requirements.txt")
 
 APP = "LiteLaunch"
-VERSION = "2.0"
+VERSION = "2.0.1"
 HOME = Path(os.environ.get("APPDATA") or Path.home()) / ".litelaunch"
 MC_DIR = HOME / "minecraft"
 INST_DIR = HOME / "instances"
@@ -411,19 +411,19 @@ class Api:
 
     def __init__(self):
         HOME.mkdir(parents=True, exist_ok=True)
-        self.cfg = load_cfg()
-        self.plus = False
-        self.versions = []
-        self.srv = None
-        self.window = None
+        self._cfg = load_cfg()
+        self._plus = False
+        self._versions = []
+        self._srv = None
+        self._window = None
         self._busy = False
         self._last_prog = 0
 
     # ---- evenimente spre interfata
     def _emit(self, kind, data=None):
-        if self.window:
+        if self._window:
             try:
-                self.window.evaluate_js(f"window.LL&&LL.on({json.dumps(kind)},{json.dumps(data)})")
+                self._window.evaluate_js(f"window.LL&&LL.on({json.dumps(kind)},{json.dumps(data)})")
             except Exception:
                 pass
 
@@ -447,58 +447,58 @@ class Api:
 
     # ---- stare
     def get_state(self):
-        self.plus = check_plus(self.cfg)
-        a = self.cfg.get("account")
-        return {"app": APP, "version": VERSION, "account": a["name"] if a else None, "plus": self.plus,
+        self._plus = check_plus(self._cfg)
+        a = self._cfg.get("account")
+        return {"app": APP, "version": VERSION, "account": a["name"] if a else None, "plus": self._plus,
                 "ram_total": total_ram_mb(), "cores": os.cpu_count() or 2, "price": PRICE, "perks": PLUS_PERKS,
-                "needs_client_id": not (CLIENT_ID or self.cfg.get("client_id")), "hosting": bool(HOSTING_URL),
-                "cfg": {k: self.cfg.get(k) for k in ("version", "loader", "ram", "ram_auto", "perf_mods", "low_gfx",
+                "needs_client_id": not (CLIENT_ID or self._cfg.get("client_id")), "hosting": bool(HOSTING_URL),
+                "cfg": {k: self._cfg.get(k) for k in ("version", "loader", "ram", "ram_auto", "perf_mods", "low_gfx",
                                                      "close_on_play", "plus_key")}}
 
     def set_client_id(self, cid):
-        self.cfg["client_id"] = (cid or "").strip(); save_cfg(self.cfg); return True
+        self._cfg["client_id"] = (cid or "").strip(); save_cfg(self._cfg); return True
 
     def save(self, opts):
-        self.cfg.update({k: v for k, v in (opts or {}).items()
+        self._cfg.update({k: v for k, v in (opts or {}).items()
                          if k in ("version", "loader", "ram", "ram_auto", "perf_mods", "low_gfx", "close_on_play")})
-        save_cfg(self.cfg); return True
+        save_cfg(self._cfg); return True
 
     # ---- cont
     def login(self):
-        cid = CLIENT_ID or self.cfg.get("client_id")
+        cid = CLIENT_ID or self._cfg.get("client_id")
         if not cid:
             return {"error": "client_id"}
 
         def work():
             try:
                 acc = microsoft_login(cid, self._log)
-                self.cfg["account"] = {"name": acc["name"], "id": acc["id"], "access_token": acc["access_token"],
+                self._cfg["account"] = {"name": acc["name"], "id": acc["id"], "access_token": acc["access_token"],
                                        "refresh_token": acc.get("refresh_token")}
-                save_cfg(self.cfg); self._emit("account", acc["name"])
+                save_cfg(self._cfg); self._emit("account", acc["name"])
             except Exception as e:
                 self._log(f"Login eșuat: {e}")
         self._bg(work); return {"ok": True}
 
     def logout(self):
-        self.cfg.pop("account", None); save_cfg(self.cfg); return True
+        self._cfg.pop("account", None); save_cfg(self._cfg); return True
 
     def _refresh(self):
-        a, cid = self.cfg.get("account"), CLIENT_ID or self.cfg.get("client_id")
+        a, cid = self._cfg.get("account"), CLIENT_ID or self._cfg.get("client_id")
         if not (a and cid and a.get("refresh_token")):
             return False
         try:
             acc = microsoft_refresh(cid, a["refresh_token"])
             a.update(name=acc["name"], id=acc["id"], access_token=acc["access_token"],
                      refresh_token=acc.get("refresh_token", a["refresh_token"]))
-            save_cfg(self.cfg); return True
+            save_cfg(self._cfg); return True
         except Exception as e:
             self._log(f"Sesiunea a expirat, conectează-te din nou ({e}).")
             return False
 
     # ---- versiuni
     def _load(self):
-        if not self.versions:
-            self.versions = mll.utils.get_version_list()
+        if not self._versions:
+            self._versions = mll.utils.get_version_list()
 
     def list_versions(self, show_all=False, snap=False):
         try:
@@ -506,7 +506,7 @@ class Api:
         except Exception as e:
             return {"error": str(e)}
         types = ("release", "snapshot") if snap else ("release",)
-        out = [{"id": v["id"], "pvp": is_pvp(v["id"])} for v in self.versions
+        out = [{"id": v["id"], "pvp": is_pvp(v["id"])} for v in self._versions
                if v["type"] in types and not is_april_fools(v)]
         if not show_all:
             out = [v for v in out if v["pvp"]]
@@ -517,17 +517,17 @@ class Api:
             self._load()
         except Exception:
             return []
-        return [{"id": v["id"], "year": str(v.get("releaseTime"))[:4]} for v in self.versions if is_april_fools(v)]
+        return [{"id": v["id"], "year": str(v.get("releaseTime"))[:4]} for v in self._versions if is_april_fools(v)]
 
     def suggest(self, ver):
         return {"loader": "forge" if is_old_version(ver) else "fabric", "ram": auto_ram_mb(ver),
-                "full": self.plus or is_pvp(ver), "pvp": is_pvp(ver)}
+                "full": self._plus or is_pvp(ver), "pvp": is_pvp(ver)}
 
     # ---- joc
     def play(self, o):
         if self._busy:
             return {"error": "busy"}
-        if not self.cfg.get("account"):
+        if not self._cfg.get("account"):
             return {"error": "login"}
         self.save(o); self._busy = True
         self._bg(self._play, o); return {"ok": True}
@@ -540,7 +540,7 @@ class Api:
                 raise RuntimeError("Nu am un token valid. Conectează-te din nou.")
             vid = install_and_build(mc, loader, self._cb(), self._log)
             if loader != "vanilla" and o.get("perf_mods", True):
-                if self.plus or is_pvp(mc):
+                if self._plus or is_pvp(mc):
                     self._emit("status", "Instalez pachetul de optimizare...")
                     modrinth_install(PERF_MODS[loader], loader, mc, gdir / "mods", self._log)
                     if mc == "1.8.9" and loader == "forge":
@@ -550,7 +550,7 @@ class Api:
             if o.get("low_gfx", True):
                 apply_options(gdir, low_end_options(mc))
             ram = int(o.get("ram") or auto_ram_mb(mc))
-            a = self.cfg["account"]
+            a = self._cfg["account"]
             cmd = mll.command.get_minecraft_command(vid, str(MC_DIR), {
                 "username": a["name"], "uuid": a["id"], "token": a["access_token"],
                 "jvmArguments": jvm_args(ram, mc), "gameDirectory": str(gdir),
@@ -559,8 +559,8 @@ class Api:
             flags = 0x00008000 | 0x08000000 if platform.system() == "Windows" else 0
             subprocess.Popen(cmd, cwd=str(gdir), creationflags=flags)
             self._emit("launched", mc)
-            if o.get("close_on_play") and self.window:
-                time.sleep(1.5); self.window.destroy()
+            if o.get("close_on_play") and self._window:
+                time.sleep(1.5); self._window.destroy()
         except Exception as e:
             self._log(f"EROARE: {e}"); self._emit("failed", str(e))
         finally:
@@ -589,7 +589,7 @@ class Api:
 
     # ---- server
     def server_start(self, o):
-        if self.srv and self.srv.poll() is None:
+        if self._srv and self._srv.poll() is None:
             return {"error": "running"}
         if not o.get("eula"):
             return {"error": "eula"}
@@ -614,22 +614,22 @@ class Api:
                     "online-mode=true\nview-distance=6\nsimulation-distance=5\n", encoding="utf-8")
             ram = int(o.get("ram", 1024))
             flags = 0x08000000 if platform.system() == "Windows" else 0
-            self.srv = subprocess.Popen([java_for(mc) or "java", f"-Xms{ram}M", f"-Xmx{ram}M", "-jar", "server.jar", "nogui"],
+            self._srv = subprocess.Popen([java_for(mc) or "java", f"-Xms{ram}M", f"-Xmx{ram}M", "-jar", "server.jar", "nogui"],
                                         cwd=str(d), stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                         stderr=subprocess.STDOUT, text=True, creationflags=flags)
             self._emit("server", {"on": True, "ip": f"{lan_ip()}:25565"})
-            for line in self.srv.stdout:
+            for line in self._srv.stdout:
                 self._emit("server_log", line.rstrip())
         except Exception as e:
             self._log(f"EROARE server: {e}")
         self._emit("server", {"on": False})
 
     def server_stop(self):
-        if self.srv and self.srv.poll() is None:
+        if self._srv and self._srv.poll() is None:
             try:
-                self.srv.stdin.write("stop\n"); self.srv.stdin.flush()
+                self._srv.stdin.write("stop\n"); self._srv.stdin.flush()
             except Exception:
-                self.srv.terminate()
+                self._srv.terminate()
         return True
 
     # ---- diverse
@@ -653,17 +653,29 @@ class Api:
         return False
 
     def activate(self, key):
-        self.cfg["plus_key"] = (key or "").strip(); save_cfg(self.cfg)
+        self._cfg["plus_key"] = (key or "").strip(); save_cfg(self._cfg)
         if not PLUS_API:
             return {"soon": True}
-        self.plus = check_plus(self.cfg)
-        return {"plus": self.plus}
+        self._plus = check_plus(self._cfg)
+        return {"plus": self._plus}
+
+
+def _log_crash(*exc):
+    import traceback
+    try:
+        HOME.mkdir(parents=True, exist_ok=True)
+        with open(HOME / "litelaunch.log", "a", encoding="utf-8") as f:
+            f.write(time.strftime("\n[%Y-%m-%d %H:%M:%S] ") + "".join(traceback.format_exception(*exc)))
+    except Exception:
+        pass
 
 
 if __name__ == "__main__":
+    sys.excepthook = _log_crash
+    threading.excepthook = lambda a: _log_crash(a.exc_type, a.exc_value, a.exc_traceback)
     api = Api()
     win = webview.create_window(f"{APP} {VERSION}", url=str(ui_path()), js_api=api, width=1180, height=740,
                                 min_size=(940, 620), background_color="#0f1512")
-    api.window = win
+    api._window = win
     win.events.closing += lambda: api.server_stop()
     webview.start()
