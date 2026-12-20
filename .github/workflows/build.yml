@@ -1,0 +1,59 @@
+name: Build LiteLaunch
+
+# Ruleaza la fiecare versiune noua (tag v1.0.0, v1.0.1 ...) sau manual din tab-ul Actions.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Client ID Azure
+        shell: python
+        env:
+          CID: ${{ vars.AZURE_CLIENT_ID }}
+        run: |
+          import os, pathlib
+          p = pathlib.Path("litelaunch.py")
+          p.write_text(p.read_text(encoding="utf-8").replace('CLIENT_ID = ""', f'CLIENT_ID = "{os.environ.get("CID","").strip()}"', 1), encoding="utf-8")
+
+      - name: Construieste LiteLaunch.exe
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+          pyinstaller --noconfirm --onefile --windowed --name LiteLaunch --icon assets/icon.ico --collect-all minecraft_launcher_lib litelaunch.py
+
+      - name: Construieste installerul
+        shell: pwsh
+        run: |
+          $ver = if ("${{ github.ref_type }}" -eq "tag") { "${{ github.ref_name }}".TrimStart("v") } else { "0.0.${{ github.run_number }}" }
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc "/DAppVersion=$ver" installer.iss
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LiteLaunch
+          path: |
+            Output/LiteLaunch-Setup.exe
+            dist/LiteLaunch.exe
+
+      - name: Publica pe pagina Releases
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            Output/LiteLaunch-Setup.exe
+            dist/LiteLaunch.exe
+          generate_release_notes: true
