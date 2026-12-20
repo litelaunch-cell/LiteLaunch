@@ -1,2 +1,3 @@
 minecraft-launcher-lib>=6.0
 psutil
+pywebview>=5.0
