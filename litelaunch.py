@@ -41,7 +41,7 @@ except ImportError:
     sys.exit(1)
 
 APP = "LiteLaunch"
-VERSION = "1.1"
+VERSION = "1.2"
 HOME = Path(os.environ.get("APPDATA") or Path.home()) / ".litelaunch"
 MC_DIR = HOME / "minecraft"
 INST_DIR = HOME / "instances"
@@ -67,12 +67,16 @@ PERF_MODS = {
 SITE = "https://csaszardominicalexandru-cell.github.io/LiteLaunch/"
 # Server de licente Plus. Gol = Plus nu e lansat inca (toate functiile Plus apar blocate).
 PLUS_API = ""
-PRICE = "2,99 € / luna  ·  24,99 € / an"
+PRICE = "14,99 € o singura data  ·  ai Plus pentru totdeauna"
+# Server online 24/7: link de afiliat la o firma de hosting (comision pentru tine la fiecare server cumparat).
+# Gol = butonul arata "in curand". Pune aici linkul tau de afiliat dupa ce te inscrii in program.
+HOSTING_URL = ""
+SERVERS_DIR = HOME / "servers"
 # Versiunile de PvP: complet optimizate in varianta gratuita. Orice versiune mai noua de 26.3 intra automat.
 PVP_FIXED = {"1.8.9", "1.21.11", "26.2", "26.3"}
 PLUS_PERKS = [
     "Profil complet optimizat pentru orice versiune facuta vreodata",
-    "Garderoba completa + cosmetice noi in fiecare luna",
+    "Garderoba completa, cu toate cosmeticele noi care apar",
     "Evenimente de sezon: Craciun, Halloween, 1 aprilie, cu cosmetice limitate",
     "Backup automat al lumilor in cloud",
     "Mai multe conturi Microsoft, schimbare dintr-un click",
@@ -108,6 +112,18 @@ def is_april_fools(v):
     if md not in ((3, 31), (4, 1), (4, 2)):
         return False
     return not re.fullmatch(r"\d\dw\d\d[a-z]|.*-(pre|rc)\d*|[\d.]+", vid)
+
+
+def lan_ip():
+    import socket
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.connect(("10.255.255.255", 1))
+        return s.getsockname()[0]
+    except Exception:
+        return "127.0.0.1"
+    finally:
+        s.close()
 
 
 def check_plus(cfg):
@@ -436,7 +452,7 @@ class App(tk.Tk):
         self.acc_lbl.pack(side="right")
 
         self.nb = ttk.Notebook(self); self.nb.pack(fill="x", padx=18)
-        self._tab_play(); self._tab_mods(); self._tab_events(); self._tab_plus()
+        self._tab_play(); self._tab_mods(); self._tab_server(); self._tab_events(); self._tab_plus()
 
         self.prog = ttk.Progressbar(self, mode="determinate"); self.prog.pack(fill="x", padx=18, pady=(10, 0))
         self.status = ttk.Label(self, text="", foreground=MUTED); self.status.pack(fill="x", padx=18, pady=(4, 0))
@@ -518,6 +534,98 @@ class App(tk.Tk):
         ttk.Label(f, text="Pe Fabric 1.21.1+ și 26.x poți adăuga moduri și din joc: apasă H (Hotwire).",
                   style="Muted.TLabel").pack(anchor="w", pady=(8, 0))
 
+    # ---- tab Server
+    def _tab_server(self):
+        f = ttk.Frame(self.nb, style="Card.TFrame", padding=16); self.nb.add(f, text="Server")
+        ttk.Label(f, text="Server pe PC-ul tău (gratuit)", style="H.TLabel").pack(anchor="w")
+        ttk.Label(f, text="Pornește un server oficial Minecraft pe versiunea din tab-ul Joacă. Prietenii din aceeași rețea intră cu IP-ul de mai jos.",
+                  style="Muted.TLabel", wraplength=680, justify="left").pack(anchor="w", pady=(0, 6))
+        row = ttk.Frame(f, style="Card.TFrame"); row.pack(fill="x")
+        ttk.Label(row, text="Jucători max.", style="Card.TLabel").pack(side="left")
+        self.srv_players = tk.IntVar(value=8)
+        ttk.Spinbox(row, from_=2, to=50, textvariable=self.srv_players, width=4).pack(side="left", padx=(6, 16))
+        ttk.Label(row, text="RAM server (MB)", style="Card.TLabel").pack(side="left")
+        self.srv_ram = tk.IntVar(value=1024 if total_ram_mb() <= 4608 else 2048)
+        ttk.Spinbox(row, from_=512, to=16384, increment=256, textvariable=self.srv_ram, width=6).pack(side="left", padx=6)
+        self.eula = tk.BooleanVar(value=False)
+        er = ttk.Frame(f, style="Card.TFrame"); er.pack(fill="x", pady=(8, 0))
+        ttk.Checkbutton(er, text="Accept Minecraft EULA", variable=self.eula).pack(side="left")
+        lk = ttk.Label(er, text="(citește)", foreground="#6fb3ff", style="Card.TLabel", cursor="hand2"); lk.pack(side="left", padx=4)
+        lk.bind("<Button-1>", lambda _e: webbrowser.open("https://www.minecraft.net/eula"))
+        br = ttk.Frame(f, style="Card.TFrame"); br.pack(fill="x", pady=(8, 0))
+        self.srv_btn = ttk.Button(br, text="Pornește serverul", command=self.on_server_start); self.srv_btn.pack(side="left")
+        ttk.Button(br, text="Oprește", command=self.on_server_stop).pack(side="left", padx=6)
+        ttk.Button(br, text="Folder server", command=lambda: self._open(self.server_dir())).pack(side="left")
+        self.srv_ip = ttk.Label(f, text="", style="Gold.TLabel"); self.srv_ip.pack(anchor="w", pady=(6, 14))
+        self.srv_proc = None
+
+        ttk.Label(f, text="Server online 24/7", style="H.TLabel").pack(anchor="w")
+        ttk.Label(f, text="Merge și când PC-ul e oprit, prietenii intră de oriunde. Îl închiriezi de la partenerul nostru de hosting, cu instalare automată.",
+                  style="Muted.TLabel", wraplength=680, justify="left").pack(anchor="w", pady=(0, 6))
+        ttk.Button(f, text="Creează server online", style="Plus.TButton", command=self.on_hosting).pack(anchor="w")
+
+    def server_dir(self):
+        return SERVERS_DIR / self.ver.get()
+
+    def _open(self, d):
+        d.mkdir(parents=True, exist_ok=True)
+        if platform.system() == "Windows":
+            os.startfile(d)
+        else:
+            subprocess.Popen(["xdg-open" if platform.system() != "Darwin" else "open", d])
+
+    def on_hosting(self):
+        if HOSTING_URL:
+            webbrowser.open(HOSTING_URL)
+        else:
+            messagebox.showinfo(APP, "Serverele online vin în curând.")
+
+    def on_server_start(self):
+        if self.srv_proc and self.srv_proc.poll() is None:
+            return
+        if not self.eula.get():
+            messagebox.showinfo(APP, "Ca să pornești un server trebuie să accepți Minecraft EULA."); return
+        mc = self.ver.get()
+
+        def work():
+            try:
+                self.log(f"Pregătesc serverul {mc}...")
+                mll.install.install_minecraft_version(mc, str(MC_DIR), callback=self._cb())
+                data = json.loads((MC_DIR / "versions" / mc / f"{mc}.json").read_text(encoding="utf-8"))
+                url = data.get("downloads", {}).get("server", {}).get("url")
+                if not url:
+                    raise RuntimeError("Versiunea asta nu are server oficial.")
+                d = self.server_dir(); d.mkdir(parents=True, exist_ok=True)
+                jar = d / "server.jar"
+                if not jar.exists():
+                    download(url, jar)
+                (d / "eula.txt").write_text("# acceptat in LiteLaunch\neula=true\n", encoding="utf-8")
+                props = d / "server.properties"
+                if not props.exists():
+                    props.write_text(f"motd=Server LiteLaunch {mc}\nmax-players={self.srv_players.get()}\n"
+                                     "online-mode=true\nview-distance=6\nsimulation-distance=5\n", encoding="utf-8")
+                java = java_for(mc) or "java"
+                ram = self.srv_ram.get()
+                cmd = [java, f"-Xms{ram}M", f"-Xmx{ram}M", "-jar", "server.jar", "nogui"]
+                flags = 0x08000000 if platform.system() == "Windows" else 0
+                self.srv_proc = subprocess.Popen(cmd, cwd=str(d), stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                                 stderr=subprocess.STDOUT, text=True, creationflags=flags)
+                ip = lan_ip()
+                self.ui(lambda: self.srv_ip.config(text=f"Server pornit · IP pentru prieteni: {ip}:25565"))
+                for line in self.srv_proc.stdout:
+                    self.log("[server] " + line.rstrip())
+                self.ui(lambda: self.srv_ip.config(text="Server oprit."))
+            except Exception as e:
+                self.log(f"EROARE server: {e}")
+        threading.Thread(target=work, daemon=True).start()
+
+    def on_server_stop(self):
+        if self.srv_proc and self.srv_proc.poll() is None:
+            try:
+                self.srv_proc.stdin.write("stop\n"); self.srv_proc.stdin.flush()
+            except Exception:
+                self.srv_proc.terminate()
+
     # ---- tab Evenimente
     def _tab_events(self):
         f = ttk.Frame(self.nb, style="Card.TFrame", padding=16); self.nb.add(f, text="Evenimente")
@@ -533,7 +641,7 @@ class App(tk.Tk):
             ttk.Label(r, text="PLUS", style="Gold.TLabel").pack(side="left")
             ttk.Label(r, text=f"  {name}: {desc}", style="Card.TLabel").pack(side="left")
         ttk.Button(f, text="Ce primești cu Plus", style="Plus.TButton",
-                   command=lambda: self.nb.select(3)).pack(anchor="w", pady=(10, 0))
+                   command=lambda: self.nb.select(4)).pack(anchor="w", pady=(10, 0))
 
     # ---- tab Plus
     def _tab_plus(self):
@@ -548,7 +656,7 @@ class App(tk.Tk):
                   "Browser de moduri Modrinth",
                   "Versiunile de 1 aprilie",
                   "Toate celelalte versiuni, pornite simplu",
-                  "Probezi garderoba în 3D"):
+                  "Server pe PC-ul tău, ca să joci cu prietenii"):
             ttk.Label(free, text="✓ " + t, style="Card.TLabel", wraplength=300, justify="left").pack(anchor="w", pady=1)
         pl = ttk.Frame(cols, style="Card.TFrame"); pl.grid(row=0, column=1, sticky="nw")
         ttk.Label(pl, text="★ Plus", style="H.TLabel", foreground=GOLD).pack(anchor="w")
@@ -813,4 +921,9 @@ class App(tk.Tk):
 
 
 if __name__ == "__main__":
-    App().mainloop()
+    app = App()
+
+    def _close():
+        app.on_server_stop(); app.destroy()
+    app.protocol("WM_DELETE_WINDOW", _close)
+    app.mainloop()
