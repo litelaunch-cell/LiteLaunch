@@ -24,11 +24,15 @@ jobs:
         env:
           CID: ${{ vars.AZURE_CLIENT_ID }}
           TAG: ${{ github.ref_name }}
+          POLAR_ORG: ${{ vars.POLAR_ORG_ID }}
+          CHECKOUT: ${{ vars.CHECKOUT_URL }}
         run: |
           import os, pathlib
           p = pathlib.Path("litelaunch.py")
           import re
-          s = p.read_text(encoding="utf-8").replace('CLIENT_ID = ""', f'CLIENT_ID = "{os.environ.get("CID","").strip()}"', 1)
+          s = p.read_text(encoding="utf-8")
+          for name, env in (("CLIENT_ID", "CID"), ("POLAR_ORG_ID", "POLAR_ORG"), ("CHECKOUT_URL", "CHECKOUT")):
+              s = s.replace(f'{name} = ""', f'{name} = "{os.environ.get(env, "").strip()}"', 1)
           tag = os.environ.get("TAG", "")
           if tag.startswith("v"):
               s = re.sub(r'^VERSION = "[^"]*"', f'VERSION = "{tag[1:]}"', s, count=1, flags=re.M)
