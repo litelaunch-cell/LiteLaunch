@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LiteLaunch</title>
+<meta name="claude:search" content="Website for LiteLaunch, a lightweight game launcher for low-end PCs. The page reads like digging down through terrain: a sky with a hand-drawn floating voxel island, then grass, dirt, stone and bedrock layers holding a download button, a live console showing what the launcher does, supported versions, an embedded 3D cosmetics wardrobe and a short FAQ, in ten languages.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--sky1:#6cbfee;--sky2:#d4eefa;--grass:#4f9e3a;--grassd:#3a7a2a;--dirt:#6b4428;--dirtd:#553420;--stone:#575c61;--stoned:#45494d;--deep:#2b2d33;--rock:#151517;--ink:#13180f;--paper:#f4efe6;--y:#ffd23f}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--rock);color:var(--paper);font:17px/1.6 Rubik,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+h1,h2{font-family:Bungee,Impact,sans-serif;font-weight:400;line-height:1.02;margin:0;letter-spacing:.005em}
+h2{font-size:clamp(32px,5vw,52px)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,3vw,32px)}
+.edge{height:24px;background:var(--b);position:relative}
+.edge::before{content:"";position:absolute;inset:0 0 auto 0;height:12px;background:var(--a)}
+.edge::after{content:"";position:absolute;left:0;right:0;top:12px;height:12px;background:repeating-linear-gradient(90deg,var(--a) 0 24px,transparent 24px 48px,var(--a) 48px 60px,transparent 60px 96px,var(--a) 96px 132px,transparent 132px 156px)}
+.e1{--a:var(--sky2);--b:var(--grass)}.e2{--a:var(--grass);--b:var(--dirt)}.e3{--a:var(--dirt);--b:var(--stone)}.e4{--a:var(--stone);--b:var(--deep)}
+.dl{display:inline-flex;align-items:center;gap:12px;background:var(--y);color:var(--ink);text-decoration:none;font:400 clamp(18px,2vw,22px) Bungee,sans-serif;padding:18px 26px;min-height:56px;border:4px solid var(--ink);box-shadow:6px 6px 0 var(--ink);transition:transform .08s,box-shadow .08s}
+.dl:hover{transform:translate(3px,3px);box-shadow:3px 3px 0 var(--ink)}
+.dl svg{flex:none}
+a:focus-visible,select:focus-visible,.dl:focus-visible{outline:4px solid #fff;outline-offset:4px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+#sky{position:relative;background:linear-gradient(var(--sky1),var(--sky2));color:var(--ink);overflow:hidden}
+.top{display:flex;align-items:center;gap:16px;padding-top:18px;padding-bottom:18px}
+.brand{font:22px Bungee,sans-serif;text-decoration:none;display:flex;align-items:center;gap:10px;margin-right:auto}
+.brand i{width:22px;height:22px;background:var(--grass);box-shadow:inset 0 -12px 0 var(--dirt);display:block}
+.top select{background:#fff9;border:3px solid var(--ink);padding:8px 10px;min-height:44px;font:500 16px Rubik,sans-serif;color:var(--ink)}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:center;gap:20px;padding-bottom:40px;min-height:min(78vh,720px)}
+@media(max-width:880px){.hero{grid-template-columns:minmax(0,1fr);min-height:0}}
+.hero h1{font-size:clamp(48px,8.4vw,104px);color:var(--ink)}
+.hero p{font-size:clamp(18px,1.8vw,21px);max-width:28em;margin:20px 0 30px;color:#183040}
+.small{font-size:14px;margin-top:16px;color:#2b4a5c}
+#isle{width:100%;aspect-ratio:1/0.9;display:block;animation:bob 6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-12px)}}
+
+</style>
+<header id="sky">
+  <div class="wrap top">
+    <a class="brand" href="#sky"><i></i>LiteLaunch</a>
+    <select id="lang" aria-label="Limba / Language"></select>
+  </div>
+  <div class="wrap hero">
+    <div>
+      <h1 data-i="1">Joacă pe ce ai.</h1>
+      <p data-i="2">Launcher de Minecraft care face jocul să meargă și pe laptopul vechi. Pornește jocul original, cu contul tău Microsoft.</p>
+      <a class="dl" href="#"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M9 0h4v12h4l-6 7-6-7h4zM0 18h4v2h14v-2h4v4H0z" fill="currentColor"/></svg><span data-i="3">Descarcă pentru Windows</span></a>
+      <div class="small" data-i="4">Gratuit · Windows 10 și 11</div>
+    </div>
+    <canvas id="isle" aria-label="Insulă plutitoare din blocuri"></canvas>
+  </div>
+</header>
+<div class="edge e1"></div>
+
+<style>
+#grass{background:var(--grass);color:#fff}
+#grass .wrap{padding-top:clamp(48px,7vw,88px);padding-bottom:clamp(48px,7vw,88px)}
+#grass p{font-size:19px;max-width:40em;margin:16px 0 32px;color:#eaf8e2}
+.strata{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:0;border:4px solid var(--ink)}
+@media(max-width:700px){.strata{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.strata div{padding:18px 8px 14px;text-align:center;font:clamp(13px,1.5vw,17px) Bungee,sans-serif;border-right:2px solid #0003;border-bottom:2px solid #0003}
+.strata small{display:block;font:500 12px Rubik,sans-serif;opacity:.8;margin-top:4px}
+.fg{background:var(--dirt)}.fb{background:#7d8a96}
+
+</style>
+<section id="grass"><div class="wrap">
+  <h2 data-i="14">Orice versiune.</h2>
+  <p data-i="15">Forge pentru versiunile vechi, Fabric pentru cele noi. Lista vine direct de la Mojang, deci versiunile noi apar singure.</p>
+  <div class="strata" id="vers"></div>
+</div></section>
+<div class="edge e2"></div>
+
+<style>
+#dirt{background:var(--dirt)}
+#dirt .wrap{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr);gap:clamp(24px,4vw,56px);align-items:start;padding-top:clamp(48px,7vw,88px);padding-bottom:clamp(48px,7vw,88px)}
+@media(max-width:880px){#dirt .wrap{grid-template-columns:minmax(0,1fr)}}
+#dirt p{font-size:19px;color:#f0dcc8;margin:16px 0 0}
+.con{background:#1b120b;border:4px solid var(--ink);box-shadow:8px 8px 0 var(--dirtd);padding:18px 20px;font:15px/1.9 ui-monospace,Consolas,"Cascadia Mono",monospace;color:#f0dcc8;min-height:330px}
+.con .l{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:12px;opacity:0;transform:translateY(4px);transition:opacity .25s,transform .25s}
+.con .l.on{opacity:1;transform:none}
+.con .k{color:#9fd77f}
+.con .v{color:#fff;overflow-wrap:anywhere}
+.con .go .v{color:var(--y);font-weight:700}
+.con .hd{color:#a8876b;margin-bottom:6px}
+
+</style>
+<section id="dirt"><div class="wrap">
+  <div><h2 data-i="5">Ce face când apeși Joacă</h2><p data-i="6">Nimic de setat. Se uită la calculatorul tău și alege singur.</p></div>
+  <div class="con" id="con" aria-live="off"></div>
+</div></section>
+<div class="edge e3"></div>
+
+<style>
+#stone{background:var(--stone)}
+#stone .wrap{padding-top:clamp(48px,7vw,88px);padding-bottom:clamp(48px,7vw,88px)}
+.wt{display:flex;justify-content:space-between;align-items:end;gap:20px;flex-wrap:wrap;margin-bottom:24px}
+.wt p{font-size:19px;color:#e4e6e8;max-width:34em;margin:12px 0 0}
+.wt a{font:18px Bungee,sans-serif;text-decoration:none;border-bottom:4px solid var(--y);padding-bottom:2px}
+.frame{border:4px solid var(--ink);box-shadow:8px 8px 0 var(--stoned);height:min(680px,82vh);min-height:500px;background:#14171b}
+.frame iframe{width:100%;height:100%;border:0;display:block}
+
+</style>
+<section id="stone"><div class="wrap">
+  <div class="wt"><div><h2 data-i="16">Ce porți e al tău</h2><p data-i="17">14 cosmetice desenate de la zero pentru LiteLaunch. Le probezi în 3D înainte să plătești ceva.</p></div>
+  <a href="garderoba.html" target="_top" data-i="18">Deschide garderoba</a></div>
+  <div class="frame"><iframe id="wf" src="garderoba.html#embed" title="LiteLaunch" loading="lazy"></iframe></div>
+</div></section>
+<div class="edge e4"></div>
+
+<style>
+#deep{background:var(--deep)}
+#deep .wrap{padding-top:clamp(48px,7vw,80px);padding-bottom:clamp(48px,7vw,80px)}
+dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);margin:28px 0 0;border-top:2px solid #ffffff22}
+dt,dd{margin:0;padding:18px 0;border-bottom:2px solid #ffffff22}
+dt{font-weight:700;font-size:19px;padding-right:24px}
+dd{color:#c4c7cc}
+@media(max-width:700px){dl{grid-template-columns:minmax(0,1fr)}dt{border-bottom:0;padding-bottom:4px}dd{padding-top:0}}
+.last{margin-top:40px}
+footer{background:var(--rock);color:#8d9096;font-size:14px}
+footer .wrap{display:flex;gap:16px;justify-content:space-between;flex-wrap:wrap;padding-top:26px;padding-bottom:26px}
+</style>
+<section id="deep"><div class="wrap">
+  <h2 data-i="19">Pe scurt</h2>
+  <dl>
+    <dt data-i="20">Costă ceva?</dt><dd data-i="21"></dd>
+    <dt data-i="22">Merge fără Minecraft cumpărat?</dt><dd data-i="23"></dd>
+    <dt data-i="24">Windows zice „protected your PC”.</dt><dd data-i="25"></dd>
+  </dl>
+  <div class="last"><a class="dl" href="#"><span data-i="3">Descarcă pentru Windows</span></a></div>
+</div></section>
+<footer><div class="wrap"><span data-i="26"></span><a id="gh" href="#">GitHub</a></div></footer>
+
+<script>
+{
+/* === SCHIMBA AICI cu numele tau de pe GitHub === */
+const REPO="csaszardominicalexandru-cell/LiteLaunch";
+
+const LANGS=[["ro","Română"],["en","English"],["de","Deutsch"],["es","Español"],["fr","Français"],["it","Italiano"],["pt","Português"],["pl","Polski"],["ru","Русский"],["tr","Türkçe"]];
+/* 0 nedefolosit | 1 titlu | 2 intro | 3 buton | 4 nota | 5-6 consola | 7-13 etichete consola | 14-15 versiuni | 16-18 garderoba | 19-25 intrebari | 26 subsol */
+const T={
+ro:"|Joacă pe ce ai.|Launcher de Minecraft care face jocul să meargă și pe laptopul vechi. Pornește jocul original, cu contul tău Microsoft.|Descarcă pentru Windows|Gratuit · Windows 10 și 11|Ce face când apeși Joacă|Nimic de setat. Se uită la calculatorul tău și alege singur.|calculator|memorie|java|descarc|moduri|grafică|pornesc|Orice versiune.|Forge pentru versiunile vechi, Fabric pentru cele noi. Lista vine direct de la Mojang, deci versiunile noi apar singure.|Ce porți e al tău|14 cosmetice desenate de la zero pentru LiteLaunch. Le probezi în 3D înainte să plătești ceva.|Deschide garderoba|Pe scurt|Costă ceva?|Launcherul e gratuit. Cosmeticele sunt opționale.|Merge fără Minecraft cumpărat?|Nu. Ai nevoie de un cont Microsoft care are Minecraft: Java Edition.|Windows zice „protected your PC”.|E normal la programele noi. Apasă „More info”, apoi „Run anyway”.|LiteLaunch nu este un produs oficial Minecraft. Nu este aprobat de Mojang sau Microsoft și nu este asociat cu acestea.",
+en:"|Play on what you've got.|A Minecraft launcher that makes the game run on that old laptop. It starts the original game with your Microsoft account.|Download for Windows|Free · Windows 10 and 11|What happens when you press Play|Nothing to set up. It looks at your PC and decides for you.|pc|memory|java|download|mods|graphics|launch|Any version.|Forge for the old ones, Fabric for the new ones. The list comes straight from Mojang, so new versions show up on their own.|What you wear is yours|14 cosmetics drawn from scratch for LiteLaunch. Try them on in 3D before you pay anything.|Open the wardrobe|In short|Does it cost anything?|The launcher is free. Cosmetics are optional.|Does it work without owning Minecraft?|No. You need a Microsoft account that owns Minecraft: Java Edition.|Windows says \"protected your PC\".|That's normal for new programs. Click \"More info\", then \"Run anyway\".|LiteLaunch is not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.",
+de:"|Spiel mit dem, was du hast.|Ein Minecraft-Launcher, der das Spiel auch auf dem alten Laptop zum Laufen bringt. Er startet das Originalspiel mit deinem Microsoft-Konto.|Für Windows herunterladen|Kostenlos · Windows 10 und 11|Was passiert, wenn du auf Spielen drückst|Nichts einzustellen. Er schaut sich deinen PC an und entscheidet selbst.|pc|speicher|java|download|mods|grafik|start|Jede Version.|Forge für die alten, Fabric für die neuen. Die Liste kommt direkt von Mojang, neue Versionen erscheinen von selbst.|Was du trägst, gehört dir|14 Kosmetik-Items, von Grund auf für LiteLaunch gezeichnet. Probiere sie in 3D an, bevor du etwas bezahlst.|Garderobe öffnen|Kurz gesagt|Kostet es etwas?|Der Launcher ist kostenlos. Kosmetik ist optional.|Geht es ohne gekauftes Minecraft?|Nein. Du brauchst ein Microsoft-Konto, das Minecraft: Java Edition besitzt.|Windows sagt „Der Computer wurde geschützt“.|Bei neuen Programmen normal. Klicke „Weitere Informationen“, dann „Trotzdem ausführen“.|LiteLaunch ist kein offizielles Minecraft-Produkt. Nicht von Mojang oder Microsoft genehmigt oder mit ihnen verbunden.",
+es:"|Juega con lo que tienes.|Un launcher de Minecraft que hace que el juego funcione en ese portátil viejo. Inicia el juego original con tu cuenta Microsoft.|Descargar para Windows|Gratis · Windows 10 y 11|Qué pasa cuando pulsas Jugar|Nada que configurar. Mira tu PC y decide por ti.|pc|memoria|java|descarga|mods|gráficos|inicio|Cualquier versión.|Forge para las antiguas, Fabric para las nuevas. La lista viene directa de Mojang, así que las versiones nuevas aparecen solas.|Lo que llevas es tuyo|14 cosméticos dibujados desde cero para LiteLaunch. Pruébalos en 3D antes de pagar nada.|Abrir el armario|En resumen|¿Cuesta algo?|El launcher es gratis. Los cosméticos son opcionales.|¿Funciona sin tener Minecraft?|No. Necesitas una cuenta Microsoft que tenga Minecraft: Java Edition.|Windows dice «protegió su PC».|Es normal con programas nuevos. Pulsa «Más información» y luego «Ejecutar de todas formas».|LiteLaunch no es un producto oficial de Minecraft. No está aprobado por Mojang ni Microsoft ni asociado con ellos.",
+fr:"|Joue avec ce que tu as.|Un launcher Minecraft qui fait tourner le jeu même sur ton vieux portable. Il lance le jeu original avec ton compte Microsoft.|Télécharger pour Windows|Gratuit · Windows 10 et 11|Ce qui se passe quand tu cliques sur Jouer|Rien à régler. Il regarde ton PC et décide pour toi.|pc|mémoire|java|téléchargement|mods|graphismes|lancement|N'importe quelle version.|Forge pour les anciennes, Fabric pour les nouvelles. La liste vient directement de Mojang, les nouvelles versions apparaissent seules.|Ce que tu portes est à toi|14 cosmétiques dessinés de zéro pour LiteLaunch. Essaie-les en 3D avant de payer quoi que ce soit.|Ouvrir la garde-robe|En bref|Ça coûte quelque chose ?|Le launcher est gratuit. Les cosmétiques sont optionnels.|Ça marche sans posséder Minecraft ?|Non. Il faut un compte Microsoft qui possède Minecraft: Java Edition.|Windows affiche « a protégé votre ordinateur ».|C'est normal pour un nouveau programme. Clique « Informations complémentaires », puis « Exécuter quand même ».|LiteLaunch n'est pas un produit officiel Minecraft. Ni approuvé par Mojang ou Microsoft, ni associé à eux.",
+it:"|Gioca con quello che hai.|Un launcher di Minecraft che fa girare il gioco anche sul vecchio portatile. Avvia il gioco originale con il tuo account Microsoft.|Scarica per Windows|Gratis · Windows 10 e 11|Cosa succede quando premi Gioca|Niente da impostare. Guarda il tuo PC e decide da solo.|pc|memoria|java|download|mod|grafica|avvio|Qualsiasi versione.|Forge per le vecchie, Fabric per le nuove. L'elenco arriva direttamente da Mojang, quindi le nuove versioni compaiono da sole.|Quello che indossi è tuo|14 cosmetici disegnati da zero per LiteLaunch. Provali in 3D prima di pagare qualcosa.|Apri il guardaroba|In breve|Costa qualcosa?|Il launcher è gratis. I cosmetici sono facoltativi.|Funziona senza possedere Minecraft?|No. Serve un account Microsoft che possiede Minecraft: Java Edition.|Windows dice «PC protetto».|È normale con i programmi nuovi. Clicca «Ulteriori informazioni», poi «Esegui comunque».|LiteLaunch non è un prodotto ufficiale Minecraft. Non è approvato da Mojang o Microsoft né associato a loro.",
+pt:"|Jogue com o que você tem.|Um launcher de Minecraft que faz o jogo rodar naquele notebook velho. Abre o jogo original com a sua conta Microsoft.|Baixar para Windows|Grátis · Windows 10 e 11|O que acontece quando você aperta Jogar|Nada para configurar. Ele olha o seu PC e decide por você.|pc|memória|java|download|mods|gráficos|início|Qualquer versão.|Forge para as antigas, Fabric para as novas. A lista vem direto da Mojang, então versões novas aparecem sozinhas.|O que você veste é seu|14 cosméticos desenhados do zero para o LiteLaunch. Experimente em 3D antes de pagar qualquer coisa.|Abrir o guarda-roupa|Resumindo|Custa alguma coisa?|O launcher é grátis. Os cosméticos são opcionais.|Funciona sem ter o Minecraft?|Não. Você precisa de uma conta Microsoft que tenha o Minecraft: Java Edition.|O Windows diz «protegeu o computador».|É normal com programas novos. Clique em «Mais informações» e depois «Executar assim mesmo».|O LiteLaunch não é um produto oficial do Minecraft. Não é aprovado nem associado à Mojang ou à Microsoft.",
+pl:"|Graj na tym, co masz.|Launcher Minecrafta, dzięki któremu gra działa nawet na starym laptopie. Uruchamia oryginalną grę z twoim kontem Microsoft.|Pobierz na Windows|Za darmo · Windows 10 i 11|Co się dzieje, gdy klikniesz Graj|Nic do ustawiania. Sprawdza twój komputer i sam decyduje.|pc|pamięć|java|pobieranie|mody|grafika|start|Każda wersja.|Forge dla starszych, Fabric dla nowych. Lista przychodzi prosto od Mojang, więc nowe wersje pojawiają się same.|To, co nosisz, jest twoje|14 kosmetyków narysowanych od zera dla LiteLaunch. Przymierz je w 3D, zanim cokolwiek zapłacisz.|Otwórz garderobę|W skrócie|Czy to coś kosztuje?|Launcher jest darmowy. Kosmetyki są opcjonalne.|Działa bez kupionego Minecrafta?|Nie. Potrzebujesz konta Microsoft z Minecraft: Java Edition.|Windows pisze „ochronił ten komputer”.|To normalne przy nowych programach. Kliknij „Więcej informacji”, potem „Uruchom mimo to”.|LiteLaunch nie jest oficjalnym produktem Minecraft. Nie jest zatwierdzony przez Mojang ani Microsoft ani z nimi powiązany.",
+ru:"|Играй на том, что есть.|Лаунчер Minecraft, с которым игра пойдёт даже на старом ноутбуке. Запускает оригинальную игру с вашим аккаунтом Microsoft.|Скачать для Windows|Бесплатно · Windows 10 и 11|Что происходит, когда вы жмёте «Играть»|Ничего настраивать не нужно. Он смотрит на ваш ПК и решает сам.|пк|память|java|загрузка|моды|графика|запуск|Любая версия.|Forge для старых, Fabric для новых. Список приходит прямо от Mojang, новые версии появляются сами.|Что носишь — твоё|14 косметических предметов, нарисованных с нуля для LiteLaunch. Примерьте их в 3D, прежде чем платить.|Открыть гардероб|Коротко|Это платно?|Лаунчер бесплатный. Косметика — по желанию.|Работает без купленного Minecraft?|Нет. Нужен аккаунт Microsoft с Minecraft: Java Edition.|Windows пишет «защитила ваш компьютер».|Это нормально для новых программ. Нажмите «Подробнее», затем «Выполнить в любом случае».|LiteLaunch не является официальным продуктом Minecraft. Не одобрен Mojang или Microsoft и не связан с ними.",
+tr:"|Elindekiyle oyna.|Oyunu o eski dizüstünde bile çalıştıran bir Minecraft launcher'ı. Orijinal oyunu Microsoft hesabınla başlatır.|Windows için indir|Ücretsiz · Windows 10 ve 11|Oyna'ya basınca ne olur|Ayarlanacak bir şey yok. Bilgisayarına bakar ve kendisi karar verir.|pc|bellek|java|indirme|modlar|grafik|başlat|Her sürüm.|Eskiler için Forge, yeniler için Fabric. Liste doğrudan Mojang'dan gelir, yeni sürümler kendiliğinden görünür.|Giydiğin senin|LiteLaunch için sıfırdan çizilmiş 14 kozmetik. Bir şey ödemeden önce 3D dene.|Gardırobu aç|Kısaca|Ücretli mi?|Launcher ücretsiz. Kozmetikler isteğe bağlı.|Minecraft'a sahip olmadan çalışır mı?|Hayır. Minecraft: Java Edition'a sahip bir Microsoft hesabı gerekir.|Windows \"bilgisayarınızı korudu\" diyor.|Yeni programlarda normal. \"Ek bilgi\"ye, sonra \"Yine de çalıştır\"a tıkla.|LiteLaunch resmi bir Minecraft ürünü değildir. Mojang veya Microsoft tarafından onaylanmamıştır ve onlarla bağlantılı değildir."};
+
+const VERS=[["1.7.10","Forge"],["1.8.9","Forge"],["1.12.2","Forge"],["1.16.5","Fabric"],["1.17","Fabric"],["1.18","Fabric"],["1.19","Fabric"],["1.20","Fabric"],["1.21","Fabric"],["26.x","Fabric"]];
+/* consola: [index eticheta, valoare] - valorile sunt exact ce face launcherul pe un PC slab */
+const LOG=[[7,"4 GB RAM · 2 cores"],[8,"1024 MB · SerialGC"],[9,"Java 8 (jre-legacy)"],[10,"Minecraft 1.8.9 + Forge"],[11,"patcher · entityculling · ferritecore"],[12,"render 6 · clouds off · shadows off"],[13,"OK"]];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+const url=`https://github.com/${REPO}/releases/latest/download/LiteLaunch-Setup.exe`;
+const ready=!REPO.includes("NUMELE-TAU");
+document.querySelectorAll("a.dl").forEach(el=>{
+  el.href=ready?url:"#";el.setAttribute("download","LiteLaunch-Setup.exe");
+  /* descarcare directa: linkul GitHub "latest/download" trimite direct fisierul .exe */
+  el.addEventListener("click",e=>{if(ready)return;e.preventDefault();toast()});
+});
+function toast(){let t=$("toast");if(!t){t=document.createElement("div");t.id="toast";t.setAttribute("role","status");
+  t.style.cssText="position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#151517;color:#f4efe6;border:3px solid #ffd23f;padding:14px 18px;font:500 16px Rubik,sans-serif;z-index:99;max-width:92vw";
+  document.body.appendChild(t)}
+  t.textContent=({ro:"Descărcarea pornește după ce site-ul e pus online.",en:"The download starts once the site is live."})[lang]||"The download starts once the site is live.";
+  t.style.display="block";clearTimeout(t._h);t._h=setTimeout(()=>t.style.display="none",3500)}
+$("gh").href=`https://github.com/${REPO}`;
+$("vers").innerHTML=VERS.map(([v,l])=>`<div class="${l==="Forge"?"fg":"fb"}">${v}<small>${l}</small></div>`).join("");
+$("lang").innerHTML=LANGS.map(([c,n])=>`<option value="${c}">${n}</option>`).join("");
+
+let lang;try{lang=localStorage.getItem("ll-lang")}catch(e){}
+if(!lang){const n=(navigator.language||"en").slice(0,2);lang=T[n]?n:"en"}
+let S=[];
+function render(){
+  S=(T[lang]||T.en).split("|");
+  document.documentElement.lang=lang;$("lang").value=lang;
+  document.querySelectorAll("[data-i]").forEach(el=>el.textContent=S[+el.dataset.i]);
+  $("con").innerHTML=`<div class="hd">&gt; LiteLaunch</div>`+LOG.map(([k,v],i)=>`<div class="l${i===LOG.length-1?" go":""}"><span class="k">${esc(S[k])}</span><span class="v">${esc(v)}</span></div>`).join("");
+  play();document.title="LiteLaunch · "+S[1];sendLang();
+}
+const wf=$("wf");
+function sendLang(){try{wf.contentWindow.postMessage({llLang:lang},"*")}catch(e){}}
+wf.addEventListener("load",sendLang);
+let timers=[];
+function play(){
+  timers.forEach(clearTimeout);timers=[];
+  const ls=[...$("con").querySelectorAll(".l")];
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches){ls.forEach(l=>l.classList.add("on"));return}
+  ls.forEach((l,i)=>timers.push(setTimeout(()=>l.classList.add("on"),300+i*450)));
+}
+new IntersectionObserver(es=>es.forEach(e=>e.isIntersecting&&play()),{threshold:.4}).observe($("con"));
+$("lang").onchange=e=>{lang=e.target.value;try{localStorage.setItem("ll-lang",lang)}catch(_){}render()};
+render();
+
+/* ---------- insula plutitoare desenata de mana (izometric) ---------- */
+const cv=$("isle"),cx=cv.getContext("2d");
+function rnd(s){return()=>(s=(s*16807)%2147483647)/2147483647}
+function shade(hex,k){const n=parseInt(hex.slice(1),16);const f=c=>Math.max(0,Math.min(255,Math.round(c*k)));return`rgb(${f(n>>16)},${f(n>>8&255)},${f(n&255)})`}
+function drawIsle(){
+  const W=cv.clientWidth,H=cv.clientHeight,dpr=Math.min(2,devicePixelRatio||1);
+  cv.width=W*dpr;cv.height=H*dpr;cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,W,H);
+  const N=13,a=W/(N*2.3),ox=W/2,oy=H*0.30,r=rnd(7);
+  const cubes=[];
+  const add=(x,y,z,top,side,glow)=>cubes.push({x,y,z,top,side,glow});
+  const c=(N-1)/2;
+  for(let x=0;x<N;x++)for(let y=0;y<N;y++){
+    const d=Math.hypot(x-c,y-c);if(d>c+0.3)continue;
+    const h=Math.round(2+Math.cos(x*.9)*0.6+Math.sin(y*.7)*0.6+(d<2?1:0));
+    const depth=Math.round((c-d)*1.25+1+r()*1.5);
+    for(let z=-depth;z<=h;z++){
+      const j=0.92+r()*0.16;
+      if(z===h)add(x,y,z,shade("#5fb548",j),shade("#7a4d2e",j));
+      else if(z>h-3)add(x,y,z,shade("#7a4d2e",j),shade("#7a4d2e",j));
+      else add(x,y,z,shade("#7b7f84",j),shade("#7b7f84",j));
+    }
+    if((x===3&&y===4)||(x===9&&y===7)||(x===5&&y===10)){
+      for(let t=1;t<=3;t++)add(x,y,h+t,"#8a6236","#6e4a28");
+      for(let lx=-1;lx<=1;lx++)for(let ly=-1;ly<=1;ly++)for(let lz=3;lz<=4;lz++)if(!(lx===0&&ly===0&&lz===3))add(x+lx,y+ly,h+lz,shade("#3f8f34",0.95+r()*.15),shade("#2f6e27",1));
+      add(x,y,h+5,"#4aa53c","#356f2b");
+    }
+    if(x===7&&y===3){add(x,y,h+1,"#b9f3ff","#7fe3ff",1);add(x,y,h+2,"#e3d1ff","#b48cff",1)}
+  }
+  add(6,6,8.2,"#eef2f4","#c9d0d6");/* robo-cub plutitor */
+  cubes.sort((p,q)=>(p.x+p.y)-(q.x+q.y)||p.z-q.z);
+  for(const b of cubes){
+    const sx=ox+(b.x-b.y)*a,sy=oy+(b.x+b.y)*a/2-b.z*a;
+    if(b.glow){cx.shadowColor=b.side;cx.shadowBlur=a*1.2}
+    cx.fillStyle=b.top;cx.beginPath();cx.moveTo(sx,sy);cx.lineTo(sx+a,sy+a/2);cx.lineTo(sx,sy+a);cx.lineTo(sx-a,sy+a/2);cx.closePath();cx.fill();
+    cx.fillStyle=shade(b.side.startsWith("#")?b.side:"#7a4d2e",0.8);
+    if(!b.side.startsWith("#"))cx.fillStyle=b.side;
+    cx.beginPath();cx.moveTo(sx-a,sy+a/2);cx.lineTo(sx,sy+a);cx.lineTo(sx,sy+2*a);cx.lineTo(sx-a,sy+1.5*a);cx.closePath();cx.fill();
+    cx.fillStyle="#0000002e";cx.fill();
+    cx.fillStyle=b.side.startsWith("#")?shade(b.side,.66):b.side;
+    cx.beginPath();cx.moveTo(sx+a,sy+a/2);cx.lineTo(sx,sy+a);cx.lineTo(sx,sy+2*a);cx.lineTo(sx+a,sy+1.5*a);cx.closePath();cx.fill();
+    cx.fillStyle="#00000055";cx.fill();
+    cx.shadowBlur=0;
+  }
+  /* ochii robotului */
+  const bx=ox,by=oy+12*a/2-8.2*a;
+  cx.fillStyle="#3fe0d0";cx.fillRect(bx-a*.55,by+a*1.15,a*.22,a*.2);cx.fillRect(bx+a*.25,by+a*1.15,a*.22,a*.2);
+}
+const ro=new ResizeObserver(drawIsle);ro.observe(cv);
+}
+</script>
+</body>
+</html>
