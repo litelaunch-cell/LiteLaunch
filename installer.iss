@@ -18,6 +18,8 @@ OutputBaseFilename=LiteLaunch-Setup
 SetupIconFile=assets\icon.ico
 UninstallDisplayIcon={app}\LiteLaunch.exe
 Compression=lzma2/ultra
+CloseApplications=yes
+RestartApplications=no
 SolidCompression=yes
 WizardStyle=modern
 ArchitecturesInstallIn64BitMode=x64compatible
@@ -46,3 +48,5 @@ Name: "{autodesktop}\LiteLaunch"; Filename: "{app}\LiteLaunch.exe"; Tasks: deskt
 
 [Run]
 Filename: "{app}\LiteLaunch.exe"; Description: "{cm:LaunchProgram,LiteLaunch}"; Flags: nowait postinstall skipifsilent
+; dupa o actualizare automata (instalare silentioasa) launcherul porneste singur
+Filename: "{app}\LiteLaunch.exe"; Flags: nowait; Check: WizardSilent

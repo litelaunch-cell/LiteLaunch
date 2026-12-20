@@ -47,7 +47,7 @@ except ImportError as _e:
     _fatal(f"Lipseste o componenta ({_e.name}).\nRuleaza: pip install -r requirements.txt")
 
 APP = "LiteLaunch"
-VERSION = "2.0.1"
+VERSION = "2.1.0"  # la build pe GitHub se inlocuieste cu tag-ul release-ului
 HOME = Path(os.environ.get("APPDATA") or Path.home()) / ".litelaunch"
 MC_DIR = HOME / "minecraft"
 INST_DIR = HOME / "instances"
@@ -74,6 +74,9 @@ SITE = "https://csaszardominicalexandru-cell.github.io/LiteLaunch/"
 # Server de licente Plus. Gol = Plus nu e lansat inca (toate functiile Plus apar blocate).
 PLUS_API = ""
 PRICE = "14,99 € o singura data  ·  ai Plus pentru totdeauna"
+# Actualizari automate: verifica ultimul release de pe GitHub la fiecare pornire.
+REPO = "csaszardominicalexandru-cell/LiteLaunch"
+LANGS = ["en", "ro", "de", "es", "fr", "it", "pt", "pl", "ru", "tr"]
 # Server online 24/7: link de afiliat la o firma de hosting (comision pentru tine la fiecare server cumparat).
 # Gol = butonul arata "in curand". Pune aici linkul tau de afiliat dupa ce te inscrii in program.
 HOSTING_URL = ""
@@ -130,6 +133,20 @@ def lan_ip():
         return "127.0.0.1"
     finally:
         s.close()
+
+
+def check_update():
+    """Intoarce {version, url} daca pe GitHub e o versiune mai noua decat cea instalata."""
+    try:
+        rel = http_json(f"https://api.github.com/repos/{REPO}/releases/latest")
+        tag = rel.get("tag_name", "").lstrip("v")
+        newer = ver_key(tag) and ver_key(VERSION) and ver_key(tag) > ver_key(VERSION)
+        asset = next((a["browser_download_url"] for a in rel.get("assets", []) if a["name"] == "LiteLaunch-Setup.exe"), None)
+        if newer and asset:
+            return {"version": tag, "url": asset}
+    except Exception:
+        pass
+    return None
 
 
 def check_plus(cfg):
@@ -302,7 +319,7 @@ class _AuthHandler(BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.end_headers()
-        self.wfile.write("<h2>Autentificare reusita. Poti inchide fereastra si reveni in LiteLaunch.</h2>".encode())
+        self.wfile.write("<h2>Signed in. You can close this tab and go back to LiteLaunch.</h2>".encode())
 
     def log_message(self, *a):
         pass
@@ -314,13 +331,13 @@ def microsoft_login(client_id, log):
     srv = HTTPServer(("localhost", REDIRECT_PORT), _AuthHandler)
     srv.timeout = 1
     webbrowser.open(url)
-    log("S-a deschis browserul pentru login Microsoft...")
+    log("Opened the browser for Microsoft sign-in...")
     deadline = time.time() + 300
     while _AuthHandler.result is None and time.time() < deadline:
         srv.handle_request()
     srv.server_close()
     if not _AuthHandler.result:
-        raise RuntimeError("Login expirat (5 minute).")
+        raise RuntimeError("Sign-in timed out (5 minutes).")
     code = mll.microsoft_account.parse_auth_code_url(_AuthHandler.result, state)
     return mll.microsoft_account.complete_login(client_id, None, REDIRECT_URI, code, verifier)
 
@@ -342,9 +359,9 @@ def modrinth_install(slugs, loader, mc_version, mods_dir, log):
         try:
             versions = http_json(f"https://api.modrinth.com/v2/project/{slug}/version?{q}")
         except Exception:
-            log(f"  - {slug}: nu exista pe Modrinth, sarit"); continue
+            log(f"  - {slug}: not on Modrinth, skipped"); continue
         if not versions:
-            log(f"  - {slug}: nu are versiune pentru {loader} {mc_version}, sarit"); continue
+            log(f"  - {slug}: no build for {loader} {mc_version}, skipped"); continue
         v = versions[0]
         f = next((x for x in v["files"] if x.get("primary")), v["files"][0])
         dest = mods_dir / f["filename"]
@@ -355,7 +372,7 @@ def modrinth_install(slugs, loader, mc_version, mods_dir, log):
             download(f["url"], dest)
             log(f"  + {f['filename']}")
         else:
-            log(f"  = {f['filename']} (deja instalat)")
+            log(f"  = {f['filename']} (already installed)")
         for d in v.get("dependencies", []):
             if d.get("dependency_type") == "required" and d.get("project_id"):
                 todo.append(d["project_id"])
@@ -372,21 +389,21 @@ def java_for(version_id):
 
 
 def install_and_build(mc_version, loader, cb, log):
-    log(f"Instalez Minecraft {mc_version}...")
+    log(f"Installing Minecraft {mc_version}...")
     mll.install.install_minecraft_version(mc_version, str(MC_DIR), callback=cb)
     java = java_for(mc_version)
     if loader == "fabric":
-        log("Instalez Fabric...")
+        log("Installing Fabric...")
         lv = mll.fabric.get_latest_loader_version()
         mll.fabric.install_fabric(mc_version, str(MC_DIR), loader_version=lv, callback=cb, java=java)
         return f"fabric-loader-{lv}-{mc_version}"
     if loader == "forge":
         fv = mll.forge.find_forge_version(mc_version)
         if not fv:
-            raise RuntimeError(f"Nu exista Forge pentru {mc_version}.")
+            raise RuntimeError(f"No Forge build for {mc_version}.")
         installed = mll.forge.forge_to_installed_version(fv)
         if not (MC_DIR / "versions" / installed).exists():
-            log(f"Instalez Forge {fv}...")
+            log(f"Installing Forge {fv}...")
             mll.forge.install_forge_version(fv, str(MC_DIR), callback=cb, java=java)
         return installed
     return mc_version
@@ -450,10 +467,50 @@ class Api:
         self._plus = check_plus(self._cfg)
         a = self._cfg.get("account")
         return {"app": APP, "version": VERSION, "account": a["name"] if a else None, "plus": self._plus,
+                "lang": self._cfg.get("lang"), "first_run": not (self._cfg.get("lang") and a),
                 "ram_total": total_ram_mb(), "cores": os.cpu_count() or 2, "price": PRICE, "perks": PLUS_PERKS,
                 "needs_client_id": not (CLIENT_ID or self._cfg.get("client_id")), "hosting": bool(HOSTING_URL),
+                "langs": LANGS,
                 "cfg": {k: self._cfg.get(k) for k in ("version", "loader", "ram", "ram_auto", "perf_mods", "low_gfx",
                                                      "close_on_play", "plus_key")}}
+
+    def set_lang(self, lang):
+        if lang in LANGS:
+            self._cfg["lang"] = lang; save_cfg(self._cfg)
+        return True
+
+    # ---- actualizari automate
+    def check_update(self):
+        if not getattr(sys, "frozen", False) or platform.system() != "Windows":
+            return None
+        self._upd = check_update()
+        return self._upd
+
+    def do_update(self):
+        upd = getattr(self, "_upd", None)
+        if not upd:
+            return False
+
+        def work():
+            try:
+                import tempfile
+                dest = Path(tempfile.gettempdir()) / f"LiteLaunch-Setup-{upd['version']}.exe"
+                req = urllib.request.Request(upd["url"], headers=UA)
+                with urllib.request.urlopen(req, timeout=60) as resp, open(dest, "wb") as f:
+                    total = int(resp.headers.get("Content-Length") or 0); got = 0
+                    while chunk := resp.read(131072):
+                        f.write(chunk); got += len(chunk)
+                        if total:
+                            self._emit("update_progress", got / total)
+                # instalare silentioasa; installerul reporneste singur launcherul
+                subprocess.Popen([str(dest), "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CLOSEAPPLICATIONS"])
+                time.sleep(0.5)
+                if self._window:
+                    self._window.destroy()
+                os._exit(0)
+            except Exception as e:
+                self._log(f"Update failed: {e}"); self._emit("update_failed", str(e))
+        self._bg(work); return True
 
     def set_client_id(self, cid):
         self._cfg["client_id"] = (cid or "").strip(); save_cfg(self._cfg); return True
@@ -476,7 +533,7 @@ class Api:
                                        "refresh_token": acc.get("refresh_token")}
                 save_cfg(self._cfg); self._emit("account", acc["name"])
             except Exception as e:
-                self._log(f"Login eșuat: {e}")
+                self._log(f"Sign-in failed: {e}")
         self._bg(work); return {"ok": True}
 
     def logout(self):
@@ -492,7 +549,7 @@ class Api:
                      refresh_token=acc.get("refresh_token", a["refresh_token"]))
             save_cfg(self._cfg); return True
         except Exception as e:
-            self._log(f"Sesiunea a expirat, conectează-te din nou ({e}).")
+            self._log(f"Session expired, please sign in again ({e}).")
             return False
 
     # ---- versiuni
@@ -537,16 +594,16 @@ class Api:
             mc, loader = o["version"], o["loader"]
             gdir = INST_DIR / f"{mc}-{loader}"; gdir.mkdir(parents=True, exist_ok=True)
             if not self._refresh():
-                raise RuntimeError("Nu am un token valid. Conectează-te din nou.")
+                raise RuntimeError("No valid session. Please sign in again.")
             vid = install_and_build(mc, loader, self._cb(), self._log)
             if loader != "vanilla" and o.get("perf_mods", True):
                 if self._plus or is_pvp(mc):
-                    self._emit("status", "Instalez pachetul de optimizare...")
+                    self._emit("status", "Installing the performance pack...")
                     modrinth_install(PERF_MODS[loader], loader, mc, gdir / "mods", self._log)
                     if mc == "1.8.9" and loader == "forge":
-                        self._log("Sfat: pentru 1.8.9 pune și OptiFine (optifine.net) manual în folderul mods.")
+                        self._log("Tip: for 1.8.9 you can add OptiFine (optifine.net) to the mods folder yourself.")
                 else:
-                    self._log("Versiunea pornește simplu. Cu ★ Plus primește pachetul complet de optimizare.")
+                    self._log("This version starts plain. ★ Plus gives it the full performance pack.")
             if o.get("low_gfx", True):
                 apply_options(gdir, low_end_options(mc))
             ram = int(o.get("ram") or auto_ram_mb(mc))
@@ -562,7 +619,7 @@ class Api:
             if o.get("close_on_play") and self._window:
                 time.sleep(1.5); self._window.destroy()
         except Exception as e:
-            self._log(f"EROARE: {e}"); self._emit("failed", str(e))
+            self._log(f"ERROR: {e}"); self._emit("failed", str(e))
         finally:
             self._busy = False
 
@@ -580,11 +637,11 @@ class Api:
     def install_mod(self, slug, title, ver, loader):
         def work():
             try:
-                self._log(f"Instalez {title}:")
+                self._log(f"Installing {title}:")
                 modrinth_install([slug], loader, ver, INST_DIR / f"{ver}-{loader}" / "mods", self._log)
                 self._emit("mod_installed", slug)
             except Exception as e:
-                self._log(f"EROARE: {e}"); self._emit("mod_failed", slug)
+                self._log(f"ERROR: {e}"); self._emit("mod_failed", slug)
         self._bg(work); return True
 
     # ---- server
@@ -598,12 +655,12 @@ class Api:
     def _server(self, o):
         mc = o["version"]
         try:
-            self._log(f"Pregătesc serverul {mc}...")
+            self._log(f"Preparing server {mc}...")
             mll.install.install_minecraft_version(mc, str(MC_DIR), callback=self._cb())
             data = json.loads((MC_DIR / "versions" / mc / f"{mc}.json").read_text(encoding="utf-8"))
             url = data.get("downloads", {}).get("server", {}).get("url")
             if not url:
-                raise RuntimeError("Versiunea asta nu are server oficial.")
+                raise RuntimeError("This version has no official server.")
             d = SERVERS_DIR / mc; d.mkdir(parents=True, exist_ok=True)
             if not (d / "server.jar").exists():
                 download(url, d / "server.jar")
@@ -621,7 +678,7 @@ class Api:
             for line in self._srv.stdout:
                 self._emit("server_log", line.rstrip())
         except Exception as e:
-            self._log(f"EROARE server: {e}")
+            self._log(f"Server ERROR: {e}")
         self._emit("server", {"on": False})
 
     def server_stop(self):
