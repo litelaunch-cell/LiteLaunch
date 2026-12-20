@@ -10,6 +10,10 @@ Functii:
   - Moduri de performanta descarcate automat de pe Modrinth (cu dependinte)
   - Preset de grafica pentru PC slab (options.txt)
   - Instante separate per versiune (modurile nu se amesteca)
+  - Gratuit: versiunile de PvP complet optimizate + Hotwire; restul versiunilor pornite simplu
+  - Plus: profil optimizat pentru orice versiune, evenimente de sezon, garderoba completa etc.
+  - Tab Moduri: cautare si instalare din Modrinth
+  - Tab Evenimente: versiunile de 1 aprilie de la Mojang + evenimente de sezon (Plus)
 """
 import json
 import os
@@ -37,7 +41,7 @@ except ImportError:
     sys.exit(1)
 
 APP = "LiteLaunch"
-VERSION = "1.0"
+VERSION = "1.1"
 HOME = Path(os.environ.get("APPDATA") or Path.home()) / ".litelaunch"
 MC_DIR = HOME / "minecraft"
 INST_DIR = HOME / "instances"
@@ -52,10 +56,76 @@ UA = {"User-Agent": f"LiteLaunch/{VERSION} (personal launcher)"}
 # Moduri de performanta (slug-uri Modrinth). Cele care nu exista pentru versiunea aleasa sunt sarite.
 PERF_MODS = {
     "fabric": ["sodium", "lithium", "ferrite-core", "entityculling", "immediatelyfast",
-               "modernfix", "krypton", "dynamic-fps", "lazydfu", "memoryleakfix"],
+               "modernfix", "krypton", "dynamic-fps", "lazydfu", "memoryleakfix",
+               # Hotwire: pornesti/opresti/adaugi moduri in timp ce joci (tasta H sau /hotwire)
+               "irenehotwire"],
     "forge": ["patcher", "embeddium", "ferrite-core", "entityculling", "modernfix",
               "immediatelyfast", "memoryleakfix", "saturn"],
 }
+
+# ---------------------------------------------------------------- Gratuit / Plus
+SITE = "https://csaszardominicalexandru-cell.github.io/LiteLaunch/"
+# Server de licente Plus. Gol = Plus nu e lansat inca (toate functiile Plus apar blocate).
+PLUS_API = ""
+PRICE = "2,99 € / luna  ·  24,99 € / an"
+# Versiunile de PvP: complet optimizate in varianta gratuita. Orice versiune mai noua de 26.3 intra automat.
+PVP_FIXED = {"1.8.9", "1.21.11", "26.2", "26.3"}
+PLUS_PERKS = [
+    "Profil complet optimizat pentru orice versiune facuta vreodata",
+    "Garderoba completa + cosmetice noi in fiecare luna",
+    "Evenimente de sezon: Craciun, Halloween, 1 aprilie, cu cosmetice limitate",
+    "Backup automat al lumilor in cloud",
+    "Mai multe conturi Microsoft, schimbare dintr-un click",
+    "Profiluri de moduri salvate si partajate prin link",
+    "Preset Ultra de performanta + contor FPS",
+    "Teme pentru launcher",
+    "Insigna Plus vizibila altor jucatori LiteLaunch",
+]
+
+
+def ver_key(v):
+    try:
+        return tuple(int(x) for x in v.split("."))
+    except Exception:
+        return None
+
+
+def is_pvp(v):
+    k = ver_key(v)
+    return v in PVP_FIXED or (k is not None and k > (26, 3))
+
+
+def is_april_fools(v):
+    """Versiunile de 1 aprilie publicate de Mojang (apar in lista oficiala ca snapshot-uri)."""
+    import re
+    vid, t = v.get("id", ""), v.get("releaseTime")
+    if vid == "15w14a":
+        return True
+    try:
+        md = (t.month, t.day) if hasattr(t, "month") else tuple(int(x) for x in str(t)[5:10].split("-"))
+    except Exception:
+        return False
+    if md not in ((3, 31), (4, 1), (4, 2)):
+        return False
+    return not re.fullmatch(r"\d\dw\d\d[a-z]|.*-(pre|rc)\d*|[\d.]+", vid)
+
+
+def check_plus(cfg):
+    if not PLUS_API or not cfg.get("plus_key"):
+        return False
+    try:
+        req = urllib.request.Request(PLUS_API, data=json.dumps({"key": cfg["plus_key"]}).encode(),
+                                     headers={**UA, "Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=15) as r:
+            return bool(json.load(r).get("active"))
+    except Exception:
+        return False
+
+
+def modrinth_search(query, loader, mc_version):
+    facets = [["project_type:mod"], [f"categories:{loader}"], [f"versions:{mc_version}"]]
+    q = urllib.parse.urlencode({"query": query, "limit": 30, "index": "relevance", "facets": json.dumps(facets)})
+    return http_json(f"https://api.modrinth.com/v2/search?{q}").get("hits", [])
 
 # ---------------------------------------------------------------- utilitare sistem
 
@@ -301,7 +371,7 @@ def install_and_build(mc_version, loader, cb, log):
 
 # ---------------------------------------------------------------- interfata
 
-BG, PANEL, INK, MUTED, ACC = "#16191d", "#1f242a", "#e8ebef", "#8a939e", "#3fae5a"
+BG, PANEL, INK, MUTED, ACC, GOLD = "#16191d", "#1f242a", "#e8ebef", "#8a939e", "#3fae5a", "#ffd23f"
 
 
 class App(tk.Tk):
@@ -311,14 +381,18 @@ class App(tk.Tk):
         self.cfg = load_cfg()
         self.q = queue.Queue()
         self.busy = False
+        self.plus = False
+        self.versions = []      # lista completa de la Mojang
+        self.hits = []          # rezultate cautare moduri
         self.title(f"{APP} {VERSION}")
-        self.geometry("720x560")
-        self.minsize(620, 480)
+        self.geometry("780x640")
+        self.minsize(660, 540)
         self.configure(bg=BG)
         self._style()
         self._build()
         self.after(100, self._pump)
         threading.Thread(target=self._load_versions, daemon=True).start()
+        threading.Thread(target=self._check_plus, daemon=True).start()
         if self.cfg.get("account"):
             threading.Thread(target=self._refresh_login, daemon=True).start()
 
@@ -327,36 +401,59 @@ class App(tk.Tk):
         s = ttk.Style(self)
         s.theme_use("clam")
         s.configure(".", background=BG, foreground=INK, fieldbackground=PANEL, font=("Segoe UI", 10))
-        s.configure("TFrame", background=BG)
+        for n in ("TFrame", "TLabel"):
+            s.configure(n, background=BG, foreground=INK)
         s.configure("Card.TFrame", background=PANEL)
-        s.configure("TLabel", background=BG, foreground=INK)
         s.configure("Card.TLabel", background=PANEL, foreground=INK)
         s.configure("Muted.TLabel", background=PANEL, foreground=MUTED, font=("Segoe UI", 9))
+        s.configure("Gold.TLabel", background=PANEL, foreground=GOLD, font=("Segoe UI Semibold", 10))
         s.configure("Title.TLabel", background=BG, foreground=INK, font=("Segoe UI Semibold", 20))
-        s.configure("TCheckbutton", background=PANEL, foreground=INK)
-        s.map("TCheckbutton", background=[("active", PANEL)])
-        s.configure("TRadiobutton", background=PANEL, foreground=INK)
-        s.map("TRadiobutton", background=[("active", PANEL)])
+        s.configure("H.TLabel", background=PANEL, foreground=INK, font=("Segoe UI Semibold", 13))
+        for n in ("TCheckbutton", "TRadiobutton"):
+            s.configure(n, background=PANEL, foreground=INK)
+            s.map(n, background=[("active", PANEL)])
         s.configure("TButton", background=PANEL, foreground=INK, padding=8, borderwidth=0)
         s.map("TButton", background=[("active", "#2b323a")])
         s.configure("Play.TButton", background=ACC, foreground="white", font=("Segoe UI Semibold", 14), padding=12)
         s.map("Play.TButton", background=[("active", "#359a4d"), ("disabled", "#2c4a33")])
-        s.configure("TCombobox", fieldbackground=PANEL, background=PANEL, foreground=INK, arrowcolor=INK)
+        s.configure("Plus.TButton", background=GOLD, foreground="#1a1400", font=("Segoe UI Semibold", 11), padding=10)
+        s.map("Plus.TButton", background=[("active", "#e6bd2f")])
+        s.configure("TNotebook", background=BG, borderwidth=0)
+        s.configure("TNotebook.Tab", background=BG, foreground=MUTED, padding=(14, 8), font=("Segoe UI Semibold", 10))
+        s.map("TNotebook.Tab", background=[("selected", PANEL)], foreground=[("selected", INK)])
         s.configure("Horizontal.TProgressbar", background=ACC, troughcolor=PANEL, borderwidth=0)
+
+    def _lb(self, parent, h=10):
+        return tk.Listbox(parent, height=h, bg=PANEL, fg=INK, selectbackground=ACC, relief="flat",
+                          highlightthickness=0, font=("Segoe UI", 10), activestyle="none")
 
     def _build(self):
         top = ttk.Frame(self, padding=(18, 14, 18, 6)); top.pack(fill="x")
         ttk.Label(top, text=APP, style="Title.TLabel").pack(side="left")
+        self.badge = ttk.Label(top, text="GRATUIT", foreground=MUTED, font=("Segoe UI Semibold", 9))
+        self.badge.pack(side="left", padx=10, pady=(8, 0))
         self.acc_lbl = ttk.Label(top, text="Neconectat", foreground=MUTED)
         self.acc_lbl.pack(side="right")
 
-        card = ttk.Frame(self, style="Card.TFrame", padding=16); card.pack(fill="x", padx=18, pady=6)
+        self.nb = ttk.Notebook(self); self.nb.pack(fill="x", padx=18)
+        self._tab_play(); self._tab_mods(); self._tab_events(); self._tab_plus()
+
+        self.prog = ttk.Progressbar(self, mode="determinate"); self.prog.pack(fill="x", padx=18, pady=(10, 0))
+        self.status = ttk.Label(self, text="", foreground=MUTED); self.status.pack(fill="x", padx=18, pady=(4, 0))
+        self.logbox = tk.Text(self, height=7, bg=PANEL, fg=INK, insertbackground=INK, relief="flat",
+                              font=("Consolas", 9), wrap="word")
+        self.logbox.pack(fill="both", expand=True, padx=18, pady=(6, 14))
+        self._update_ram_label()
+        self._show_account()
+
+    # ---- tab Joaca
+    def _tab_play(self):
+        card = ttk.Frame(self.nb, style="Card.TFrame", padding=16); self.nb.add(card, text="Joacă")
         card.columnconfigure(1, weight=1)
 
         ttk.Label(card, text="Cont", style="Card.TLabel").grid(row=0, column=0, sticky="w", pady=4)
         accrow = ttk.Frame(card, style="Card.TFrame"); accrow.grid(row=0, column=1, sticky="ew")
-        self.login_btn = ttk.Button(accrow, text="Login Microsoft", command=self.on_login)
-        self.login_btn.pack(side="left")
+        ttk.Button(accrow, text="Login Microsoft", command=self.on_login).pack(side="left")
         ttk.Button(accrow, text="Logout", command=self.on_logout).pack(side="left", padx=6)
         if not CLIENT_ID:
             ttk.Button(accrow, text="Client ID...", command=self.on_client_id).pack(side="left")
@@ -364,22 +461,25 @@ class App(tk.Tk):
         ttk.Label(card, text="Versiune", style="Card.TLabel").grid(row=1, column=0, sticky="w", pady=4)
         vrow = ttk.Frame(card, style="Card.TFrame"); vrow.grid(row=1, column=1, sticky="ew")
         self.ver = tk.StringVar(value=self.cfg.get("version", "1.8.9"))
-        self.ver_box = ttk.Combobox(vrow, textvariable=self.ver, width=16, state="readonly")
+        self.ver_box = ttk.Combobox(vrow, textvariable=self.ver, width=18, state="readonly")
         self.ver_box.pack(side="left")
-        self.ver_box.bind("<<ComboboxSelected>>", lambda e: self._update_ram_label())
+        self.ver_box.bind("<<ComboboxSelected>>", lambda e: self._on_version())
+        self.show_all = tk.BooleanVar(value=False)
         self.snap = tk.BooleanVar(value=False)
-        ttk.Checkbutton(vrow, text="Arata snapshot-uri", variable=self.snap,
-                        command=lambda: threading.Thread(target=self._load_versions, daemon=True).start()
-                        ).pack(side="left", padx=10)
+        ttk.Checkbutton(vrow, text="Toate versiunile", variable=self.show_all, command=self._fill_versions).pack(side="left", padx=10)
+        ttk.Checkbutton(vrow, text="Snapshot-uri", variable=self.snap, command=self._fill_versions).pack(side="left")
 
-        ttk.Label(card, text="Loader", style="Card.TLabel").grid(row=2, column=0, sticky="w", pady=4)
-        lrow = ttk.Frame(card, style="Card.TFrame"); lrow.grid(row=2, column=1, sticky="w")
+        self.tier_lbl = ttk.Label(card, text="", style="Muted.TLabel")
+        self.tier_lbl.grid(row=2, column=1, sticky="w")
+
+        ttk.Label(card, text="Loader", style="Card.TLabel").grid(row=3, column=0, sticky="w", pady=4)
+        lrow = ttk.Frame(card, style="Card.TFrame"); lrow.grid(row=3, column=1, sticky="w")
         self.loader = tk.StringVar(value=self.cfg.get("loader", "forge"))
         for txt, val in (("Vanilla", "vanilla"), ("Fabric", "fabric"), ("Forge", "forge")):
             ttk.Radiobutton(lrow, text=txt, value=val, variable=self.loader).pack(side="left", padx=(0, 12))
 
-        ttk.Label(card, text="RAM (MB)", style="Card.TLabel").grid(row=3, column=0, sticky="w", pady=4)
-        rrow = ttk.Frame(card, style="Card.TFrame"); rrow.grid(row=3, column=1, sticky="w")
+        ttk.Label(card, text="RAM (MB)", style="Card.TLabel").grid(row=4, column=0, sticky="w", pady=4)
+        rrow = ttk.Frame(card, style="Card.TFrame"); rrow.grid(row=4, column=1, sticky="w")
         self.ram_auto = tk.BooleanVar(value=self.cfg.get("ram_auto", True))
         ttk.Checkbutton(rrow, text="Automat", variable=self.ram_auto, command=self._update_ram_label).pack(side="left")
         self.ram = tk.IntVar(value=self.cfg.get("ram", 1536))
@@ -387,28 +487,81 @@ class App(tk.Tk):
         self.ram_spin.pack(side="left", padx=8)
         self.ram_info = ttk.Label(rrow, text="", style="Muted.TLabel"); self.ram_info.pack(side="left")
 
-        opts = ttk.Frame(card, style="Card.TFrame"); opts.grid(row=4, column=0, columnspan=2, sticky="w", pady=(8, 0))
+        opts = ttk.Frame(card, style="Card.TFrame"); opts.grid(row=5, column=0, columnspan=2, sticky="w", pady=(8, 0))
         self.perf_mods = tk.BooleanVar(value=self.cfg.get("perf_mods", True))
         self.low_gfx = tk.BooleanVar(value=self.cfg.get("low_gfx", True))
-        self.close_on_play = tk.BooleanVar(value=self.cfg.get("close_on_play", True))
-        ttk.Checkbutton(opts, text="Moduri de performanta (Modrinth)", variable=self.perf_mods).pack(anchor="w")
-        ttk.Checkbutton(opts, text="Preset grafica pentru PC slab", variable=self.low_gfx).pack(anchor="w")
-        ttk.Checkbutton(opts, text="Inchide launcherul cand porneste jocul (elibereaza RAM)",
-                        variable=self.close_on_play).pack(anchor="w")
+        self.close_on_play = tk.BooleanVar(value=self.cfg.get("close_on_play", False))
+        ttk.Checkbutton(opts, text="Pachet de optimizare + Hotwire (moduri în timp ce joci, tasta H)", variable=self.perf_mods).pack(anchor="w")
+        ttk.Checkbutton(opts, text="Preset grafică pentru PC slab", variable=self.low_gfx).pack(anchor="w")
+        ttk.Checkbutton(opts, text="Închide launcherul când pornește jocul (eliberează RAM)", variable=self.close_on_play).pack(anchor="w")
 
-        btns = ttk.Frame(self, padding=(18, 8)); btns.pack(fill="x")
-        self.play_btn = ttk.Button(btns, text="JOACA", style="Play.TButton", command=self.on_play)
+        btns = ttk.Frame(card, style="Card.TFrame"); btns.grid(row=6, column=0, columnspan=2, sticky="ew", pady=(12, 0))
+        self.play_btn = ttk.Button(btns, text="JOACĂ", style="Play.TButton", command=self.on_play)
         self.play_btn.pack(side="left", fill="x", expand=True)
-        ttk.Button(btns, text="Folder instanta", command=self.on_open_folder).pack(side="left", padx=(8, 0))
+        ttk.Button(btns, text="Folder", command=self.on_open_folder).pack(side="left", padx=(8, 0))
 
-        self.prog = ttk.Progressbar(self, mode="determinate"); self.prog.pack(fill="x", padx=18)
-        self.status = ttk.Label(self, text="", foreground=MUTED); self.status.pack(fill="x", padx=18, pady=(4, 0))
+    # ---- tab Moduri
+    def _tab_mods(self):
+        f = ttk.Frame(self.nb, style="Card.TFrame", padding=16); self.nb.add(f, text="Moduri")
+        row = ttk.Frame(f, style="Card.TFrame"); row.pack(fill="x")
+        self.mod_q = tk.StringVar()
+        e = ttk.Entry(row, textvariable=self.mod_q); e.pack(side="left", fill="x", expand=True)
+        e.bind("<Return>", lambda _e: self.on_mod_search())
+        ttk.Button(row, text="Caută pe Modrinth", command=self.on_mod_search).pack(side="left", padx=(8, 0))
+        self.mod_info = ttk.Label(f, text="Caută moduri pentru versiunea și loaderul din tab-ul Joacă.", style="Muted.TLabel")
+        self.mod_info.pack(anchor="w", pady=(8, 4))
+        self.mod_list = self._lb(f, 9); self.mod_list.pack(fill="x")
+        self.mod_list.bind("<<ListboxSelect>>", lambda _e: self._mod_selected())
+        self.mod_desc = ttk.Label(f, text="", style="Card.TLabel", wraplength=640, justify="left")
+        self.mod_desc.pack(anchor="w", pady=6)
+        ttk.Button(f, text="Instalează în profilul curent", command=self.on_mod_install).pack(anchor="w")
+        ttk.Label(f, text="Pe Fabric 1.21.1+ și 26.x poți adăuga moduri și din joc: apasă H (Hotwire).",
+                  style="Muted.TLabel").pack(anchor="w", pady=(8, 0))
 
-        self.logbox = tk.Text(self, height=8, bg=PANEL, fg=INK, insertbackground=INK, relief="flat",
-                              font=("Consolas", 9), wrap="word")
-        self.logbox.pack(fill="both", expand=True, padx=18, pady=(6, 14))
-        self._update_ram_label()
-        self._show_account()
+    # ---- tab Evenimente
+    def _tab_events(self):
+        f = ttk.Frame(self.nb, style="Card.TFrame", padding=16); self.nb.add(f, text="Evenimente")
+        ttk.Label(f, text="Versiunile de 1 aprilie de la Mojang", style="H.TLabel").pack(anchor="w")
+        ttk.Label(f, text="Gratuite pentru toată lumea. Pornesc ca Vanilla.", style="Muted.TLabel").pack(anchor="w", pady=(0, 6))
+        self.af_list = self._lb(f, 6); self.af_list.pack(fill="x")
+        ttk.Button(f, text="Joacă versiunea aleasă", command=self.on_play_af).pack(anchor="w", pady=(6, 14))
+        ttk.Label(f, text="Evenimente de sezon LiteLaunch", style="H.TLabel").pack(anchor="w")
+        for name, desc in (("Crăciun", "căciulă de Moș, fulgi de zăpadă care cad în jurul tău, temă de iarnă"),
+                           ("Halloween", "dovleac luminos, aripi de liliac, temă de noapte"),
+                           ("1 aprilie", "cosmetice ciudate care apar doar o zi")):
+            r = ttk.Frame(f, style="Card.TFrame"); r.pack(fill="x", pady=2)
+            ttk.Label(r, text="PLUS", style="Gold.TLabel").pack(side="left")
+            ttk.Label(r, text=f"  {name}: {desc}", style="Card.TLabel").pack(side="left")
+        ttk.Button(f, text="Ce primești cu Plus", style="Plus.TButton",
+                   command=lambda: self.nb.select(3)).pack(anchor="w", pady=(10, 0))
+
+    # ---- tab Plus
+    def _tab_plus(self):
+        f = ttk.Frame(self.nb, style="Card.TFrame", padding=16); self.nb.add(f, text="★ Plus")
+        cols = ttk.Frame(f, style="Card.TFrame"); cols.pack(fill="x")
+        cols.columnconfigure(0, weight=1); cols.columnconfigure(1, weight=1)
+        free = ttk.Frame(cols, style="Card.TFrame"); free.grid(row=0, column=0, sticky="nw", padx=(0, 16))
+        ttk.Label(free, text="Gratuit", style="H.TLabel").pack(anchor="w")
+        ttk.Label(free, text="0 €", style="Muted.TLabel").pack(anchor="w", pady=(0, 6))
+        for t in ("Versiunile de PvP: 1.8.9, 1.21.11, 26.2, 26.3 și toate cele noi",
+                  "Pachet de optimizare + Hotwire pe versiunile de PvP",
+                  "Browser de moduri Modrinth",
+                  "Versiunile de 1 aprilie",
+                  "Toate celelalte versiuni, pornite simplu",
+                  "Probezi garderoba în 3D"):
+            ttk.Label(free, text="✓ " + t, style="Card.TLabel", wraplength=300, justify="left").pack(anchor="w", pady=1)
+        pl = ttk.Frame(cols, style="Card.TFrame"); pl.grid(row=0, column=1, sticky="nw")
+        ttk.Label(pl, text="★ Plus", style="H.TLabel", foreground=GOLD).pack(anchor="w")
+        ttk.Label(pl, text=PRICE, style="Gold.TLabel").pack(anchor="w", pady=(0, 6))
+        ttk.Label(pl, text="✓ Tot ce are Gratuit, plus:", style="Card.TLabel").pack(anchor="w", pady=1)
+        for t in PLUS_PERKS:
+            ttk.Label(pl, text="★ " + t, style="Card.TLabel", wraplength=320, justify="left").pack(anchor="w", pady=1)
+        act = ttk.Frame(f, style="Card.TFrame"); act.pack(fill="x", pady=(14, 0))
+        ttk.Button(act, text="Vreau Plus", style="Plus.TButton", command=lambda: webbrowser.open(SITE + "#plus")).pack(side="left")
+        ttk.Label(act, text="   Am deja Plus, cheie:", style="Card.TLabel").pack(side="left")
+        self.key = tk.StringVar(value=self.cfg.get("plus_key", ""))
+        ttk.Entry(act, textvariable=self.key, width=22).pack(side="left", padx=6)
+        ttk.Button(act, text="Activează", command=self.on_activate).pack(side="left")
 
     # ---- thread-safe UI
     def ui(self, fn, *a):
@@ -438,30 +591,115 @@ class App(tk.Tk):
             "setProgress": lambda p: self.ui(lambda: self.prog.config(value=p)),
         }
 
+    # ---- Plus
+    def _check_plus(self):
+        self.plus = check_plus(self.cfg)
+        self.ui(lambda: self.badge.config(text="★ PLUS" if self.plus else "GRATUIT", foreground=GOLD if self.plus else MUTED))
+        self.ui(self._update_tier)
+
+    def on_activate(self):
+        self.cfg["plus_key"] = self.key.get().strip(); save_cfg(self.cfg)
+        if not PLUS_API:
+            messagebox.showinfo(APP, "Plus se lansează în curând. Cheia ta a fost salvată și se activează automat la lansare.")
+            return
+        threading.Thread(target=self._check_plus, daemon=True).start()
+
+    def _update_tier(self):
+        v = self.ver.get()
+        if self.plus:
+            t = "★ Plus: profil complet optimizat"
+        elif is_pvp(v):
+            t = "Versiune PvP: complet optimizată gratuit"
+        else:
+            t = "Pornește simplu. Cu ★ Plus primești profil complet optimizat și pe această versiune."
+        self.tier_lbl.config(text=t)
+
     # ---- versiuni
     def _load_versions(self):
         try:
-            vs = mll.utils.get_version_list()
-            types = ("release", "snapshot") if self.snap.get() else ("release",)
-            ids = [v["id"] for v in vs if v["type"] in types]
-            self.ui(lambda: self.ver_box.config(values=ids))
+            self.versions = mll.utils.get_version_list()
+            self.ui(self._fill_versions)
+            af = [v["id"] for v in self.versions if is_april_fools(v)]
+            self.ui(lambda: (self.af_list.delete(0, "end"), [self.af_list.insert("end", x) for x in af]))
         except Exception as e:
-            self.log(f"Nu pot incarca lista de versiuni: {e}")
+            self.log(f"Nu pot încărca lista de versiuni: {e}")
+
+    def _fill_versions(self):
+        types = ("release", "snapshot") if self.snap.get() else ("release",)
+        ids = [v["id"] for v in self.versions if v["type"] in types and not is_april_fools(v)]
+        if not self.show_all.get():
+            ids = [i for i in ids if is_pvp(i)]
+        self.ver_box.config(values=ids)
+        self._update_tier()
+
+    def _on_version(self):
+        v = self.ver.get()
+        # Fabric pe versiunile noi (pentru Hotwire), Forge pe cele vechi
+        self.loader.set("forge" if is_old_version(v) else "fabric")
+        self._update_ram_label(); self._update_tier()
 
     def _update_ram_label(self):
-        total = total_ram_mb()
         if self.ram_auto.get():
             self.ram.set(auto_ram_mb(self.ver.get()))
             self.ram_spin.state(["disabled"])
         else:
             self.ram_spin.state(["!disabled"])
-        self.ram_info.config(text=f"PC: {total} MB, {os.cpu_count()} nuclee")
+        self.ram_info.config(text=f"PC: {total_ram_mb()} MB, {os.cpu_count()} nuclee")
+
+    # ---- moduri
+    def on_mod_search(self):
+        mc, loader = self.ver.get(), self.loader.get()
+        if loader == "vanilla":
+            self.mod_info.config(text="Alege Fabric sau Forge în tab-ul Joacă ca să poți instala moduri."); return
+        self.mod_info.config(text=f"Caut pentru {mc} · {loader}...")
+
+        def work():
+            try:
+                hits = modrinth_search(self.mod_q.get().strip(), loader, mc)
+            except Exception as e:
+                self.ui(lambda: self.mod_info.config(text=f"Eroare la căutare: {e}")); return
+            self.hits = hits
+
+            def show():
+                self.mod_list.delete(0, "end")
+                for x in hits:
+                    self.mod_list.insert("end", f"{x['title']}   ·   {x['downloads']:,} descărcări".replace(",", "."))
+                self.mod_info.config(text=f"{len(hits)} rezultate pentru {mc} · {loader}")
+            self.ui(show)
+        threading.Thread(target=work, daemon=True).start()
+
+    def _mod_selected(self):
+        sel = self.mod_list.curselection()
+        if sel:
+            self.mod_desc.config(text=self.hits[sel[0]].get("description", ""))
+
+    def on_mod_install(self):
+        sel = self.mod_list.curselection()
+        if not sel:
+            return
+        hit, mc, loader = self.hits[sel[0]], self.ver.get(), self.loader.get()
+        mods = self.instance_dir() / "mods"
+
+        def work():
+            try:
+                self.log(f"Instalez {hit['title']}:")
+                modrinth_install([hit["slug"]], loader, mc, mods, self.log)
+                self.log("Gata. Pornește jocul (sau, dacă rulează, folosește Hotwire: tasta H).")
+            except Exception as e:
+                self.log(f"EROARE: {e}")
+        threading.Thread(target=work, daemon=True).start()
+
+    # ---- evenimente
+    def on_play_af(self):
+        sel = self.af_list.curselection()
+        if not sel:
+            return
+        self.ver.set(self.af_list.get(sel[0])); self.loader.set("vanilla"); self.nb.select(0); self.on_play()
 
     # ---- cont
     def _show_account(self):
         a = self.cfg.get("account")
-        self.acc_lbl.config(text=f"Conectat: {a['name']}" if a else "Neconectat",
-                            foreground=ACC if a else MUTED)
+        self.acc_lbl.config(text=f"Conectat: {a['name']}" if a else "Neconectat", foreground=ACC if a else MUTED)
 
     def on_client_id(self):
         win = tk.Toplevel(self); win.title("Azure Client ID"); win.configure(bg=BG); win.resizable(False, False)
@@ -471,7 +709,7 @@ class App(tk.Tk):
 
         def ok():
             self.cfg["client_id"] = v.get().strip(); save_cfg(self.cfg); win.destroy()
-        ttk.Button(win, text="Salveaza", command=ok).pack(pady=12)
+        ttk.Button(win, text="Salvează", command=ok).pack(pady=12)
 
     def on_login(self):
         cid = CLIENT_ID or self.cfg.get("client_id")
@@ -481,12 +719,11 @@ class App(tk.Tk):
         def work():
             try:
                 acc = microsoft_login(cid, self.log)
-                self.cfg["account"] = {"name": acc["name"], "id": acc["id"],
-                                       "access_token": acc["access_token"],
+                self.cfg["account"] = {"name": acc["name"], "id": acc["id"], "access_token": acc["access_token"],
                                        "refresh_token": acc.get("refresh_token")}
                 save_cfg(self.cfg); self.ui(self._show_account); self.log(f"Conectat ca {acc['name']}.")
             except Exception as e:
-                self.log(f"Login esuat: {e}")
+                self.log(f"Login eșuat: {e}")
         threading.Thread(target=work, daemon=True).start()
 
     def _refresh_login(self):
@@ -500,7 +737,7 @@ class App(tk.Tk):
             save_cfg(self.cfg); self.ui(self._show_account)
             return True
         except Exception as e:
-            self.log(f"Sesiunea a expirat, fa login din nou ({e}).")
+            self.log(f"Sesiunea a expirat, fă login din nou ({e}).")
             return False
 
     def on_logout(self):
@@ -523,7 +760,7 @@ class App(tk.Tk):
         if self.busy:
             return
         if not self.cfg.get("account"):
-            messagebox.showinfo(APP, "Fa mai intai login cu contul Microsoft care are Minecraft."); return
+            messagebox.showinfo(APP, "Fă mai întâi login cu contul Microsoft care are Minecraft."); return
         if not self.ver.get():
             return
         for k in ("perf_mods", "low_gfx", "close_on_play", "ram_auto"):
@@ -538,33 +775,32 @@ class App(tk.Tk):
             mc, loader = self.ver.get(), self.loader.get()
             gdir = self.instance_dir(); gdir.mkdir(parents=True, exist_ok=True)
             if not self._refresh_login():
-                raise RuntimeError("Nu am un token valid. Fa login din nou.")
+                raise RuntimeError("Nu am un token valid. Fă login din nou.")
             vid = install_and_build(mc, loader, self._cb(), self.log)
 
+            full = self.plus or is_pvp(mc)
             if loader != "vanilla" and self.perf_mods.get():
-                self.set_status("Instalez moduri de performanta...")
-                self.log("Moduri de performanta:")
-                modrinth_install(PERF_MODS[loader], loader, mc, gdir / "mods", self.log)
-                if mc == "1.8.9" and loader == "forge":
-                    self.log("Sfat: pentru 1.8.9 pune si OptiFine (optifine.net) manual in folderul mods.")
+                if full:
+                    self.set_status("Instalez pachetul de optimizare...")
+                    self.log("Pachet de optimizare:")
+                    modrinth_install(PERF_MODS[loader], loader, mc, gdir / "mods", self.log)
+                    if mc == "1.8.9" and loader == "forge":
+                        self.log("Sfat: pentru 1.8.9 pune și OptiFine (optifine.net) manual în folderul mods.")
+                else:
+                    self.log("Versiunea pornește simplu. Cu ★ Plus primește pachetul complet de optimizare.")
 
-            first = not (gdir / "options.txt").exists()
             if self.low_gfx.get():
                 apply_options(gdir, low_end_options(mc))
-                self.log("Preset grafica PC slab aplicat." if first else "Preset grafica reaplicat.")
+                self.log("Preset grafică PC slab aplicat.")
 
             a = self.cfg["account"]
-            options = {
-                "username": a["name"], "uuid": a["id"], "token": a["access_token"],
-                "jvmArguments": jvm_args(self.ram.get(), mc),
-                "gameDirectory": str(gdir), "launcherName": APP, "launcherVersion": VERSION,
-            }
+            options = {"username": a["name"], "uuid": a["id"], "token": a["access_token"],
+                       "jvmArguments": jvm_args(self.ram.get(), mc),
+                       "gameDirectory": str(gdir), "launcherName": APP, "launcherVersion": VERSION}
             cmd = mll.command.get_minecraft_command(vid, str(MC_DIR), options)
             self.set_status("Pornesc jocul...")
             self.log(f"RAM: {self.ram.get()} MB | Java: {cmd[0]}")
-            flags = 0
-            if platform.system() == "Windows":
-                flags = 0x00008000 | 0x08000000  # ABOVE_NORMAL_PRIORITY + fara consola
+            flags = 0x00008000 | 0x08000000 if platform.system() == "Windows" else 0
             subprocess.Popen(cmd, cwd=str(gdir), creationflags=flags)
             if self.close_on_play.get():
                 self.ui(self.destroy); return
