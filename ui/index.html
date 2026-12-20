@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ro">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <title>LiteLaunch</title>
@@ -34,14 +34,14 @@ nav.side{background:var(--side);display:flex;flex-direction:column;align-items:c
 </style>
 <nav class="side" aria-label="Meniu">
   <div class="logo" title="LiteLaunch"></div>
-  <button class="nb" data-p="home" aria-current="page"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>Joacă</button>
-  <button class="nb" data-p="mods"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 3h4v3a2 2 0 1 0 0 0h4v5h-2a2 2 0 1 0 0 4h2v6h-6v-2a2 2 0 1 0-4 0v2H4v-6h2a2 2 0 1 0 0-4H4V6h6z"/></svg>Moduri</button>
-  <button class="nb" data-p="server"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 4h18v6H3zm0 10h18v6H3zM6 6v2h2V6zm0 10v2h2v-2z"/></svg>Server</button>
-  <button class="nb" data-p="events"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 2h2v2h8V2h2v2h3v18H3V4h3zm-1 8v10h14V10zm3 2h3v3H8z"/></svg>Evenimente</button>
-  <button class="nb" data-p="wardrobe"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 3h2v2.2a2.5 2.5 0 0 1-1 4.6V11l9.5 6.3c.9.6.5 1.7-.5 1.7H3c-1 0-1.4-1.1-.5-1.7L11 11V8.3l1-.5a1 1 0 1 0-1-1.6z"/></svg>Garderobă</button>
+  <button class="nb" data-p="home" aria-current="page"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg><span data-t="nav_home">Joacă</span></button>
+  <button class="nb" data-p="mods"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 3h4v3a2 2 0 1 0 0 0h4v5h-2a2 2 0 1 0 0 4h2v6h-6v-2a2 2 0 1 0-4 0v2H4v-6h2a2 2 0 1 0 0-4H4V6h6z"/></svg><span data-t="nav_mods">Moduri</span></button>
+  <button class="nb" data-p="server"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 4h18v6H3zm0 10h18v6H3zM6 6v2h2V6zm0 10v2h2v-2z"/></svg><span data-t="nav_server">Server</span></button>
+  <button class="nb" data-p="events"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 2h2v2h8V2h2v2h3v18H3V4h3zm-1 8v10h14V10zm3 2h3v3H8z"/></svg><span data-t="nav_events">Evenimente</span></button>
+  <button class="nb" data-p="wardrobe"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 3h2v2.2a2.5 2.5 0 0 1-1 4.6V11l9.5 6.3c.9.6.5 1.7-.5 1.7H3c-1 0-1.4-1.1-.5-1.7L11 11V8.3l1-.5a1 1 0 1 0-1-1.6z"/></svg><span data-t="nav_wardrobe">Garderobă</span></button>
   <div class="sp"></div>
-  <button class="nb plus" data-p="plus"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7.1L12 17.3 5.8 21l1.6-7.1L2 9.2l7.1-.6z"/></svg>Plus</button>
-  <button class="nb" data-p="settings"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 2h4l.6 2.6 2.2 1.2 2.5-.9 2 3.5-2 1.8v2.6l2 1.8-2 3.5-2.5-.9-2.2 1.2L14 22h-4l-.6-2.6-2.2-1.2-2.5.9-2-3.5 2-1.8v-2.6l-2-1.8 2-3.5 2.5.9 2.2-1.2zm2 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>Setări</button>
+  <button class="nb plus" data-p="plus"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7.1L12 17.3 5.8 21l1.6-7.1L2 9.2l7.1-.6z"/></svg><span data-t="nav_plus">Plus</span></button>
+  <button class="nb" data-p="settings"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 2h4l.6 2.6 2.2 1.2 2.5-.9 2 3.5-2 1.8v2.6l2 1.8-2 3.5-2.5-.9-2.2 1.2L14 22h-4l-.6-2.6-2.2-1.2-2.5.9-2-3.5 2-1.8v-2.6l-2-1.8 2-3.5 2.5.9 2.2-1.2zm2 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg><span data-t="nav_settings">Setări</span></button>
 </nav>
 
 <main style="display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-height:0">
@@ -62,8 +62,8 @@ nav.side{background:var(--side);display:flex;flex-direction:column;align-items:c
 </style>
 <header class="top">
   <h1 id="title">Joacă</h1>
-  <span class="badge" id="badge">GRATUIT</span>
-  <div class="chip" id="acct"><div class="av"></div><span id="acctName">Neconectat</span><button id="acctBtn">Conectează-te</button></div>
+  <span class="badge" id="badge"></span>
+  <div class="chip" id="acct"><div class="av"></div><span id="acctName"></span><button id="acctBtn"></button></div>
 </header>
 
 <div id="pages" style="overflow:auto;min-height:0;padding:0 26px 18px">
@@ -100,7 +100,7 @@ nav.side{background:var(--side);display:flex;flex-direction:column;align-items:c
 </style>
 <section class="page on" id="p-home">
   <div class="hero">
-    <div class="txt"><h2>Joacă pe ce ai.</h2><p id="heroP">Totul e reglat singur pentru calculatorul tău: memorie, Java, moduri și grafică.</p></div>
+    <div class="txt"><h2 data-t="hero_t"></h2><p data-t="hero_p"></p></div>
     <canvas id="isle" aria-hidden="true"></canvas>
   </div>
   <div class="bar">
@@ -110,20 +110,20 @@ nav.side{background:var(--side);display:flex;flex-direction:column;align-items:c
         <button data-l="vanilla">Vanilla</button><button data-l="fabric">Fabric</button><button data-l="forge">Forge</button>
       </div>
     </div>
-    <button class="play" id="play">JOACĂ</button>
+    <button class="play" id="play" data-t="play"></button>
   </div>
   <div class="tier"><span id="tierTxt"></span>
-    <label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="showAll">Toate versiunile</label>
-    <label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="snap">Snapshot-uri</label>
+    <label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="showAll"><span data-t="all_versions"></span></label>
+    <label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="snap"><span data-t="snapshots"></span></label>
   </div>
   <div class="quick">
     <div class="q"><div class="ic" style="background:#2b3d55"><svg width="20" height="20" viewBox="0 0 24 24" fill="#8fc1ff"><path d="M4 7h16v10H4zM7 4h2v3H7zm4 0h2v3h-2zm4 0h2v3h-2zM7 17h2v3H7zm4 0h2v3h-2zm4 0h2v3h-2z"/></svg></div>
       <div class="grow"><b id="ramTxt">RAM</b><small id="pcTxt"></small></div></div>
     <div class="q"><div class="ic" style="background:#25402a"><svg width="20" height="20" viewBox="0 0 24 24" fill="#7cc45a"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg></div>
-      <div class="grow"><b>Optimizare + Hotwire</b><small>Moduri de FPS · tasta H în joc</small></div>
+      <div class="grow"><b data-t="opt_t"></b><small data-t="opt_d"></small></div>
       <button class="sw" id="swPerf" role="switch" aria-checked="true" aria-label="Optimizare"></button></div>
     <div class="q"><div class="ic" style="background:#4a3a1c"><svg width="20" height="20" viewBox="0 0 24 24" fill="#ffd23f"><path d="M3 5h18v12H3zm2 2v8h14V7zM8 19h8v2H8z"/></svg></div>
-      <div class="grow"><b>Grafică PC slab</b><small>Distanță 6, fără umbre și nori</small></div>
+      <div class="grow"><b data-t="gfx_t"></b><small data-t="gfx_d"></small></div>
       <button class="sw" id="swGfx" role="switch" aria-checked="true" aria-label="Grafică PC slab"></button></div>
   </div>
 </section>
@@ -143,9 +143,9 @@ nav.side{background:var(--side);display:flex;flex-direction:column;align-items:c
 .empty{color:var(--mut);padding:40px 0;text-align:center}
 </style>
 <section class="page" id="p-mods">
-  <div class="srch"><input id="mq" placeholder="Caută moduri pe Modrinth…" aria-label="Caută moduri"><button class="btn g" id="mgo">Caută</button></div>
+  <div class="srch"><input id="mq" data-ph="mods_ph"><button class="btn g" id="mgo" data-t="search"></button></div>
   <div class="ctx" id="mctx"></div>
-  <div class="grid" id="mgrid"><div class="empty">Scrie ce cauți, de exemplu „minimap” sau „shaders”.</div></div>
+  <div class="grid" id="mgrid"><div class="empty" data-t="mods_hint"></div></div>
 </section>
 
 <style>
@@ -167,19 +167,19 @@ nav.side{background:var(--side);display:flex;flex-direction:column;align-items:c
 <section class="page" id="p-server">
   <div class="two">
     <div class="card">
-      <h2>Server pe PC-ul tău</h2><p class="d">Gratuit. Pornește un server oficial pe versiunea aleasă. Prietenii din aceeași rețea intră cu IP-ul afișat.</p>
-      <div class="fld"><span>Versiune</span><b id="sver">—</b></div>
-      <div class="fld"><span>Jucători maxim</span><input type="number" id="splayers" value="8" min="2" max="50"></div>
-      <div class="fld"><span>RAM server (MB)</span><input type="number" id="sram" value="1024" min="512" step="256"></div>
-      <div class="fld"><label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="seula">Accept Minecraft EULA</label><button class="btn" id="seulaL" style="padding:6px 10px;min-height:0">Citește</button></div>
-      <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap"><button class="btn g" id="sstart">Pornește serverul</button><button class="btn" id="sstop">Oprește</button><button class="btn" id="sdir">Folder</button></div>
+      <h2 data-t="srv_t"></h2><p class="d" data-t="srv_d"></p>
+      <div class="fld"><span data-t="version"></span><b id="sver">—</b></div>
+      <div class="fld"><span data-t="players"></span><input type="number" id="splayers" value="8" min="2" max="50"></div>
+      <div class="fld"><span data-t="srv_ram"></span><input type="number" id="sram" value="1024" min="512" step="256"></div>
+      <div class="fld"><label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="seula"><span data-t="eula"></span></label><button class="btn" id="seulaL" style="padding:6px 10px;min-height:0" data-t="read"></button></div>
+      <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap"><button class="btn g" id="sstart" data-t="start_srv"></button><button class="btn" id="sstop" data-t="stop"></button><button class="btn" id="sdir" data-t="folder"></button></div>
       <div class="ip" id="sip"></div>
       <div class="slog" id="slog"></div>
     </div>
     <div class="card hot">
-      <h2>Server online 24/7</h2><p class="d">Merge și când calculatorul e oprit. Prietenii intră de oriunde, cu instalare automată de la partenerul nostru de hosting.</p>
-      <ul class="perks"><li>Pornit non-stop</li><li>Moduri și pluginuri dintr-un click</li><li>Backup automat al lumii</li><li>Protecție anti-DDoS</li></ul>
-      <button class="btn y" id="host">Creează server online</button>
+      <h2 data-t="host_t"></h2><p class="d" data-t="host_d"></p>
+      <ul class="perks"><li data-t="host_p1"></li><li data-t="host_p2"></li><li data-t="host_p3"></li><li data-t="host_p4"></li></ul>
+      <button class="btn y" id="host" data-t="host_btn"></button>
     </div>
   </div>
 </section>
@@ -198,13 +198,13 @@ nav.side{background:var(--side);display:flex;flex-direction:column;align-items:c
 .sub{color:var(--mut);margin:2px 0 0}
 </style>
 <section class="page" id="p-events">
-  <h2 class="h2s">Versiunile de 1 aprilie</h2><p class="sub">Glumele oficiale ale Mojang. Gratuite pentru toată lumea.</p>
-  <div class="af" id="afl"><div class="empty">Se încarcă…</div></div>
-  <h2 class="h2s">Evenimente de sezon</h2><p class="sub">Cosmetice limitate care apar doar în perioada evenimentului.</p>
+  <h2 class="h2s" data-t="af_t"></h2><p class="sub" data-t="af_d"></p>
+  <div class="af" id="afl"><div class="empty" data-t="loading"></div></div>
+  <h2 class="h2s" data-t="ev_t"></h2><p class="sub" data-t="ev_d"></p>
   <div class="ev">
-    <div class="evc" style="background:linear-gradient(160deg,#1e4f7a,#0e2238)"><span class="lock">PLUS</span><h3>Crăciun</h3><p>Căciulă de Moș, fulgi care cad în jurul tău, temă de iarnă</p></div>
-    <div class="evc" style="background:linear-gradient(160deg,#6b2f0c,#1b0f08)"><span class="lock">PLUS</span><h3>Halloween</h3><p>Dovleac luminos, aripi de liliac, temă de noapte</p></div>
-    <div class="evc" style="background:linear-gradient(160deg,#5a2b7a,#1c1030)"><span class="lock">PLUS</span><h3>1 aprilie</h3><p>Cosmetice ciudate care apar o singură zi</p></div>
+    <div class="evc" style="background:linear-gradient(160deg,#1e4f7a,#0e2238)"><span class="lock">PLUS</span><h3 data-t="xmas"></h3><p data-t="xmas_d"></p></div>
+    <div class="evc" style="background:linear-gradient(160deg,#6b2f0c,#1b0f08)"><span class="lock">PLUS</span><h3 data-t="hall"></h3><p data-t="hall_d"></p></div>
+    <div class="evc" style="background:linear-gradient(160deg,#5a2b7a,#1c1030)"><span class="lock">PLUS</span><h3 data-t="fools"></h3><p data-t="fools_d"></p></div>
   </div>
 </section>
 
@@ -214,27 +214,28 @@ nav.side{background:var(--side);display:flex;flex-direction:column;align-items:c
 
 <section class="page" id="p-plus">
   <div class="two">
-    <div class="card"><h2>Gratuit</h2><p class="d">0 €</p>
-      <ul class="perks"><li>Versiunile de PvP: 1.8.9, 1.21.11, 26.2, 26.3 și toate cele noi</li><li>Pachet de optimizare și Hotwire pe versiunile de PvP</li><li>Browser de moduri Modrinth</li><li>Versiunile de 1 aprilie</li><li>Toate celelalte versiuni, pornite simplu</li><li>Server pe PC-ul tău, ca să joci cu prietenii</li></ul></div>
-    <div class="card hot"><h2 style="color:var(--y)">★ Plus</h2><p class="d" id="price" style="color:var(--y);font-weight:700"></p>
-      <ul class="perks" id="perks"></ul>
-      <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn y" id="buy">Vreau Plus</button></div>
-      <div class="fld" style="margin-top:14px"><span>Am deja Plus</span><span style="display:flex;gap:8px"><input type="text" id="key" placeholder="cheie" style="width:180px"><button class="btn" id="act">Activează</button></span></div>
+    <div class="card"><h2 data-t="free_t"></h2><p class="d">0 €</p>
+      <ul class="perks"><li data-t="f1"></li><li data-t="f2"></li><li data-t="f3"></li><li data-t="f4"></li><li data-t="f5"></li><li data-t="f6"></li></ul></div>
+    <div class="card hot"><h2 style="color:var(--y)">★ Plus</h2><p class="d" data-t="price" style="color:var(--y);font-weight:700"></p>
+      <ul class="perks"><li><b data-t="plus_all"></b></li><li data-t="p1"></li><li data-t="p2"></li><li data-t="p3"></li><li data-t="p4"></li><li data-t="p5"></li><li data-t="p6"></li><li data-t="p7"></li><li data-t="p8"></li><li data-t="p9"></li></ul>
+      <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn y" id="buy" data-t="buy"></button></div>
+      <div class="fld" style="margin-top:14px"><span data-t="have_plus"></span><span style="display:flex;gap:8px"><input type="text" id="key" data-ph="key" style="width:180px"><button class="btn" id="act" data-t="activate"></button></span></div>
     </div>
   </div>
 </section>
 
 <section class="page" id="p-settings">
   <div class="two">
-    <div class="card"><h2>Memorie</h2><p class="d">Automat alege cât RAM primește jocul după calculatorul tău.</p>
-      <div class="fld"><span>RAM automat</span><button class="sw" id="swRam" role="switch" aria-checked="true" aria-label="RAM automat"></button></div>
-      <div class="fld"><span>RAM manual (MB)</span><input type="number" id="ram" min="512" step="256" value="1536"></div>
-      <div class="fld"><span>Închide launcherul când pornește jocul</span><button class="sw" id="swClose" role="switch" aria-checked="false" aria-label="Închide la pornire"></button></div></div>
-    <div class="card"><h2>Foldere și cont</h2><p class="d">Fiecare versiune are folderul ei, cu moduri, lumi și setări.</p>
-      <div class="fld"><span>Folderul versiunii curente</span><button class="btn" id="fInst">Deschide</button></div>
-      <div class="fld"><span>Folderul LiteLaunch</span><button class="btn" id="fHome">Deschide</button></div>
-      <div class="fld" id="cidRow" hidden><span>Azure Client ID</span><span style="display:flex;gap:8px"><input type="text" id="cid" style="width:200px"><button class="btn" id="cidSave">Salvează</button></span></div>
-      <div class="fld"><span>Versiune launcher</span><b id="appv"></b></div></div>
+    <div class="card"><h2 data-t="mem_t"></h2><p class="d" data-t="mem_d"></p>
+      <div class="fld"><span data-t="lang"></span><select id="langSel" style="background:var(--side);border:1px solid var(--line);border-radius:8px;padding:8px 10px"></select></div>
+      <div class="fld"><span data-t="ram_auto"></span><button class="sw" id="swRam" role="switch" aria-checked="true" aria-label="RAM automat"></button></div>
+      <div class="fld"><span data-t="ram_manual"></span><input type="number" id="ram" min="512" step="256" value="1536"></div>
+      <div class="fld"><span data-t="close_on"></span><button class="sw" id="swClose" role="switch" aria-checked="false" aria-label="Închide la pornire"></button></div></div>
+    <div class="card"><h2 data-t="fold_t"></h2><p class="d" data-t="fold_d"></p>
+      <div class="fld"><span data-t="fold_inst"></span><button class="btn" id="fInst" data-t="open"></button></div>
+      <div class="fld"><span data-t="fold_home"></span><button class="btn" id="fHome" data-t="open"></button></div>
+      <div class="fld" id="cidRow" hidden><span>Azure Client ID</span><span style="display:flex;gap:8px"><input type="text" id="cid" style="width:200px"><button class="btn" id="cidSave" data-t="save"></button></span></div>
+      <div class="fld"><span data-t="app_ver"></span><b id="appv"></b></div></div>
   </div>
 </section>
 </div>
@@ -251,32 +252,73 @@ nav.side{background:var(--side);display:flex;flex-direction:column;align-items:c
 .toast{position:fixed;right:24px;bottom:70px;background:var(--card2);border:1px solid var(--line);border-left:4px solid var(--y);padding:12px 16px;border-radius:10px;max-width:380px;box-shadow:0 10px 30px #0008;display:none;z-index:9}
 </style>
 <footer class="dock" id="dock">
-  <div class="row"><span id="status">Gata de joc.</span><button id="logBtn">Jurnal ▲</button></div>
+  <div class="row"><span id="status"></span><button id="logBtn"></button></div>
   <div class="pb"><div id="pbar"></div></div>
   <div id="log"></div>
 </footer>
 </main>
 </div>
 <div class="toast" id="toast" role="status"></div>
+<style>
+.ov{position:fixed;inset:0;z-index:20;background:radial-gradient(ellipse at 50% 20%,#1f3b2b,#0b100d 70%);display:none;place-items:center;padding:24px}
+.ov.on{display:grid}
+.box{width:min(640px,100%);text-align:center}
+.box .logo{width:64px;height:64px;margin:0 auto 18px}
+.box h1{font-size:34px;margin-bottom:6px}
+.box p{color:var(--mut);margin:0 0 22px}
+.langs{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-bottom:22px}
+.langs button{border:2px solid var(--line);background:var(--card);border-radius:12px;padding:14px 10px;font-weight:700;font-size:16px}
+.langs button[aria-pressed=true]{border-color:var(--y);background:#2a2410}
+.ms{display:inline-flex;align-items:center;gap:12px;background:#fff;color:#1b1b1b;border:0;border-radius:10px;padding:14px 22px;font-weight:700;font-size:17px}
+.ms i{display:grid;grid-template-columns:9px 9px;gap:2px}.ms i b{width:9px;height:9px;display:block}
+.upbar{height:8px;background:#ffffff14;border-radius:4px;overflow:hidden;margin-top:18px}.upbar div{height:100%;width:0;background:var(--y);transition:width .2s}
+</style>
+<div class="ov" id="onb"><div class="box">
+  <div class="logo"></div>
+  <div id="step1"><h1 data-t="welcome"></h1><p data-t="onb_lang"></p><div class="langs" id="langs"></div><button class="btn y" id="onbNext" data-t="next" style="min-width:200px"></button></div>
+  <div id="step2" hidden><h1 data-t="onb_login_t"></h1><p data-t="onb_login_d"></p>
+    <div id="onbCid" hidden style="margin-bottom:16px"><p data-t="onb_cid" style="margin-bottom:8px"></p><input id="onbCidIn" style="width:100%;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px"></div>
+    <button class="ms" id="onbLogin"><i><b style="background:#f25022"></b><b style="background:#7fba00"></b><b style="background:#00a4ef"></b><b style="background:#ffb900"></b></i><span data-t="onb_btn"></span></button>
+    <p id="onbWait" style="margin-top:16px" hidden data-t="onb_wait"></p></div>
+</div></div>
+<div class="ov" id="upd"><div class="box"><div class="logo"></div><h1 id="updT"></h1><p data-t="upd_d"></p><div class="upbar"><div id="updBar"></div></div></div></div>
 
+<script src="i18n.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let api=null, st={}, ver="1.8.9", loader="forge", plus=false;
-const TITLES={home:"Joacă",mods:"Moduri",server:"Server",events:"Evenimente",wardrobe:"Garderobă",plus:"LiteLaunch Plus",settings:"Setări"};
+let api=null, st={}, ver="1.8.9", loader="forge", plus=false, lang="en", curPage="home";
+const I=window.I18N, t=(k,v={})=>String((I[lang]&&I[lang][k])??I.en[k]??k).replace(/\{(\w+)\}/g,(_,x)=>v[x]??"");
 
-function toast(m){const t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(t._h);t._h=setTimeout(()=>t.style.display="none",4200)}
+function applyLang(){
+  document.documentElement.lang=lang;
+  document.querySelectorAll("[data-t]").forEach(e=>e.textContent=t(e.dataset.t));
+  document.querySelectorAll("[data-ph]").forEach(e=>e.placeholder=t(e.dataset.ph));
+  $("title").textContent=curPage==="plus"?t("title_plus"):t("nav_"+curPage);
+  $("acctName").textContent=st.account||t("signed_out");$("acctBtn").textContent=st.account?t("sign_out"):t("sign_in");
+  $("logBtn").textContent=t("log")+($("dock").classList.contains("open")?" ▼":" ▲");
+  if(!$("play").disabled)$("play").textContent=t("play");
+  $("status").textContent=t("ready");badge();
+  $("langSel").value=lang;
+  try{$("wf").contentWindow.postMessage({llLang:lang},"*")}catch(e){}
+  if(api){tier();if(st.ram_total)$("pcTxt").textContent=t("pc",{r:st.ram_total,c:st.cores})}
+}
+$("langSel").innerHTML=Object.entries(LANG_NAMES).map(([c,n])=>`<option value="${c}">${n}</option>`).join("");
+$("langSel").addEventListener("change",e=>{lang=e.target.value;api&&api.set_lang(lang);applyLang();afDone=false;if(curPage==="events")loadAF()});
+
+function toast(m){const x=$("toast");x.textContent=m;x.style.display="block";clearTimeout(x._h);x._h=setTimeout(()=>x.style.display="none",4200)}
 function log(m){const l=$("log");l.textContent+=m+"\n";l.scrollTop=l.scrollHeight}
 function sw(el,v){if(v!==undefined)el.setAttribute("aria-checked",v?"true":"false");return el.getAttribute("aria-checked")==="true"}
-document.querySelectorAll(".sw").forEach(b=>b.addEventListener("click",()=>{sw(b,!sw(b));save();if(b.id==="swRam")ramUi()}));
+document.querySelectorAll(".sw").forEach(b=>b.addEventListener("click",()=>{sw(b,!sw(b));save();if(b.id==="swRam"){ramUi();tier()}}));
 
 /* navigare */
 function go(p){
+  curPage=p;
   document.querySelectorAll(".nb").forEach(b=>b.setAttribute("aria-current",b.dataset.p===p?"page":"false"));
   document.querySelectorAll(".page").forEach(s=>s.classList.toggle("on",s.id==="p-"+p));
-  $("title").textContent=TITLES[p];
-  if(p==="wardrobe"&&!$("wf").src)$("wf").src="garderoba.html#embed";
+  $("title").textContent=p==="plus"?t("title_plus"):t("nav_"+p);
+  if(p==="wardrobe"&&!$("wf").src){$("wf").src="garderoba.html#embed";$("wf").onload=()=>$("wf").contentWindow.postMessage({llLang:lang},"*")}
   if(p==="events")loadAF();
   if(p==="server")$("sver").textContent=ver;
 }
@@ -287,13 +329,15 @@ window.LL={on(k,d){
   if(k==="log")log(d);
   if(k==="status")$("status").textContent=d;
   if(k==="progress")$("pbar").style.width=Math.min(100,d.v/d.m*100)+"%";
-  if(k==="account"){$("acctName").textContent=d;$("acctBtn").textContent="Ieși";st.account=d;toast("Conectat ca "+d)}
-  if(k==="launched"){$("play").disabled=false;$("play").textContent="JOACĂ";$("status").textContent="Jocul a pornit. Distracție plăcută!";$("pbar").style.width="100%"}
-  if(k==="failed"){$("play").disabled=false;$("play").textContent="JOACĂ";$("dock").classList.add("open");toast("Ceva n-a mers. Vezi jurnalul.")}
-  if(k==="mod_installed"){const b=document.querySelector(`[data-slug="${CSS.escape(d)}"]`);if(b){b.textContent="Instalat ✓";b.disabled=true}}
-  if(k==="mod_failed"){const b=document.querySelector(`[data-slug="${CSS.escape(d)}"]`);if(b){b.textContent="Eroare";b.disabled=false}}
-  if(k==="server"){$("sip").textContent=d.on?"IP pentru prieteni: "+d.ip:"Server oprit.";$("sstart").disabled=!!d.on}
+  if(k==="account"){st.account=d;applyLang();toast(t("signed_as",{n:d}));if($("onb").classList.contains("on"))$("onb").classList.remove("on")}
+  if(k==="launched"){$("play").disabled=false;$("play").textContent=t("play");$("status").textContent=t("launched");$("pbar").style.width="100%"}
+  if(k==="failed"){$("play").disabled=false;$("play").textContent=t("play");$("dock").classList.add("open");toast(t("failed"))}
+  if(k==="mod_installed"){const b=document.querySelector(`[data-slug="${CSS.escape(d)}"]`);if(b){b.textContent=t("installed");b.disabled=true}}
+  if(k==="mod_failed"){const b=document.querySelector(`[data-slug="${CSS.escape(d)}"]`);if(b){b.textContent=t("error");b.disabled=false}}
+  if(k==="server"){$("sip").textContent=d.on?t("friends_ip",{ip:d.ip}):t("srv_off");$("sstart").disabled=!!d.on}
   if(k==="server_log"){const s=$("slog");s.textContent+=d+"\n";s.scrollTop=s.scrollHeight}
+  if(k==="update_progress")$("updBar").style.width=(d*100)+"%";
+  if(k==="update_failed")$("upd").classList.remove("on");
 }};
 
 /* stare */
@@ -307,15 +351,15 @@ async function tier(){
   if(!api)return;
   const s=await api.suggest(ver);
   if(sw($("swRam")))$("ram").value=s.ram;
-  $("ramTxt").textContent=`RAM pentru joc: ${$("ram").value} MB`;
-  $("tierTxt").innerHTML=s.full?(plus?"<b>★ Plus:</b> profil complet optimizat":"<b>Versiune PvP:</b> complet optimizată gratuit")
-    :`Pornește simplu. <button class="up" id="upg">Cu ★ Plus primește profil complet optimizat</button>`;
+  $("ramTxt").textContent=t("ram_for",{n:$("ram").value});
+  $("tierTxt").innerHTML=s.full?`<b>${esc(plus?t("tier_plus"):t("tier_pvp"))}</b>`
+    :`${esc(t("tier_plain"))} <button class="up" id="upg">${esc(t("tier_up"))}</button>`;
   const u=$("upg");if(u)u.onclick=()=>go("plus");
   return s;
 }
 async function fillVersions(){
   const r=await api.list_versions($("showAll").checked,$("snap").checked);
-  if(r.error){$("status").textContent="Nu pot încărca versiunile: "+r.error;return}
+  if(r.error){$("status").textContent=r.error;return}
   const sel=$("ver");sel.innerHTML=r.versions.map(v=>`<option value="${esc(v.id)}">${esc(v.id)}${v.pvp?"  · PvP":""}</option>`).join("");
   if(!r.versions.some(v=>v.id===ver)&&r.versions[0])ver=r.versions[0].id;
   sel.value=ver;tier();
@@ -325,54 +369,57 @@ $("showAll").addEventListener("change",fillVersions);$("snap").addEventListener(
 $("ram").addEventListener("change",()=>{tier();save()});
 
 /* cont */
-$("acctBtn").addEventListener("click",async()=>{
-  if(st.account){await api.logout();st.account=null;$("acctName").textContent="Neconectat";$("acctBtn").textContent="Conectează-te";return}
+async function doLogin(){
   const r=await api.login();
-  if(r&&r.error==="client_id"){go("settings");toast("Pune mai întâi Azure Client ID în Setări.")}
-  else toast("S-a deschis browserul pentru conectarea Microsoft.");
+  if(r&&r.error==="client_id"){return false}
+  toast(t("browser_opened"));return true;
+}
+$("acctBtn").addEventListener("click",async()=>{
+  if(st.account){await api.logout();st.account=null;applyLang();showOnboarding(2);return}
+  if(!await doLogin()){go("settings")}
 });
 
 /* joaca */
 $("play").addEventListener("click",async()=>{
   const r=await api.play(opts());
-  if(r.error==="login"){toast("Conectează-te mai întâi cu contul Microsoft care are Minecraft.");return}
+  if(r.error==="login"){toast(t("need_login"));showOnboarding(2);return}
   if(r.error)return;
-  $("play").disabled=true;$("play").textContent="SE PORNEȘTE…";$("pbar").style.width="0";$("status").textContent="Pregătesc jocul…";
+  $("play").disabled=true;$("play").textContent=t("starting");$("pbar").style.width="0";$("status").textContent=t("preparing");
 });
 
 /* moduri */
 async function searchMods(){
-  $("mctx").textContent=`Pentru ${ver} · ${loader}`;
-  $("mgrid").innerHTML='<div class="empty">Caut…</div>';
+  $("mctx").textContent=t("mods_for",{v:ver,l:loader});
+  $("mgrid").innerHTML=`<div class="empty">${esc(t("searching"))}</div>`;
   const r=await api.search_mods($("mq").value,ver,loader);
-  if(r.error==="vanilla"){$("mgrid").innerHTML='<div class="empty">Alege Fabric sau Forge pe pagina Joacă ca să poți instala moduri.</div>';return}
-  if(r.error){$("mgrid").innerHTML=`<div class="empty">Eroare: ${esc(r.error)}</div>`;return}
-  if(!r.hits.length){$("mgrid").innerHTML='<div class="empty">Nimic găsit pentru versiunea asta.</div>';return}
+  if(r.error==="vanilla"){$("mgrid").innerHTML=`<div class="empty">${esc(t("mods_vanilla"))}</div>`;return}
+  if(r.error){$("mgrid").innerHTML=`<div class="empty">${esc(t("error"))}: ${esc(r.error)}</div>`;return}
+  if(!r.hits.length){$("mgrid").innerHTML=`<div class="empty">${esc(t("nothing"))}</div>`;return}
   $("mgrid").innerHTML=r.hits.map(h=>`<article class="mod">${h.icon_url?`<img src="${esc(h.icon_url)}" alt="">`:'<div class="ph"></div>'}
     <div><h3>${esc(h.title)}</h3><p>${esc(h.description)}</p></div>
-    <div class="row"><small>${(h.downloads||0).toLocaleString("ro-RO")} descărcări</small><button class="btn g" data-slug="${esc(h.slug)}" data-t="${esc(h.title)}">Instalează</button></div></article>`).join("");
+    <div class="row"><small>${(h.downloads||0).toLocaleString(lang)} ${esc(t("downloads"))}</small><button class="btn g" data-slug="${esc(h.slug)}" data-t2="${esc(h.title)}">${esc(t("install"))}</button></div></article>`).join("");
 }
 $("mgo").addEventListener("click",searchMods);
 $("mq").addEventListener("keydown",e=>{if(e.key==="Enter")searchMods()});
-$("mgrid").addEventListener("click",e=>{const b=e.target.closest("[data-slug]");if(!b)return;b.textContent="Se instalează…";b.disabled=true;api.install_mod(b.dataset.slug,b.dataset.t,ver,loader)});
+$("mgrid").addEventListener("click",e=>{const b=e.target.closest("[data-slug]");if(!b)return;b.textContent=t("installing");b.disabled=true;api.install_mod(b.dataset.slug,b.dataset.t2,ver,loader)});
 
 /* server */
 $("sstart").addEventListener("click",async()=>{
   const r=await api.server_start({version:ver,players:+$("splayers").value,ram:+$("sram").value,eula:$("seula").checked});
-  if(r.error==="eula")toast("Ca să pornești un server trebuie să accepți Minecraft EULA.");
-  else if(!r.error){$("sip").textContent="Se pornește…";$("slog").textContent=""}
+  if(r.error==="eula")toast(t("eula_need"));
+  else if(!r.error){$("sip").textContent=t("srv_starting");$("slog").textContent=""}
 });
 $("sstop").addEventListener("click",()=>api.server_stop());
 $("sdir").addEventListener("click",()=>api.open_folder("server",ver));
 $("seulaL").addEventListener("click",()=>api.open_url("https://www.minecraft.net/eula"));
-$("host").addEventListener("click",async()=>{if(!await api.hosting())toast("Serverele online vin în curând.")});
+$("host").addEventListener("click",async()=>{if(!await api.hosting())toast(t("soon"))});
 
 /* evenimente */
 let afDone=false;
 async function loadAF(){
   if(afDone||!api)return;afDone=true;
   const l=await api.april_fools();
-  $("afl").innerHTML=l.length?l.map(v=>`<div class="afc"><b>${esc(v.id)}</b><small>1 aprilie ${esc(v.year)}</small><button class="btn g" data-af="${esc(v.id)}">Joacă</button></div>`).join(""):'<div class="empty">Nu am putut încărca lista.</div>';
+  $("afl").innerHTML=l.length?l.map(v=>`<div class="afc"><b>${esc(v.id)}</b><small>${esc(t("af_year",{y:v.year}))}</small><button class="btn g" data-af="${esc(v.id)}">${esc(t("play"))}</button></div>`).join(""):`<div class="empty">${esc(t("af_fail"))}</div>`;
 }
 $("afl").addEventListener("click",async e=>{const b=e.target.closest("[data-af]");if(!b)return;
   ver=b.dataset.af;setLoader("vanilla");const o=$("ver");if(![...o.options].some(x=>x.value===ver))o.add(new Option(ver,ver));o.value=ver;go("home");$("play").click()});
@@ -380,28 +427,50 @@ $("afl").addEventListener("click",async e=>{const b=e.target.closest("[data-af]"
 /* plus */
 $("buy").addEventListener("click",()=>api.open_url("https://csaszardominicalexandru-cell.github.io/LiteLaunch/#plus"));
 $("act").addEventListener("click",async()=>{const r=await api.activate($("key").value);
-  if(r.soon)toast("Plus se lansează în curând. Cheia e salvată și se activează automat.");else if(r.plus){plus=true;badge();toast("★ Plus activat!")}else toast("Cheia nu e validă.")});
-function badge(){const b=$("badge");b.textContent=plus?"★ PLUS":"GRATUIT";b.classList.toggle("on",plus)}
+  if(r.soon)toast(t("plus_soon"));else if(r.plus){plus=true;badge();tier();toast(t("plus_on"))}else toast(t("key_bad"))});
+function badge(){const b=$("badge");b.textContent=plus?"★ PLUS":t("free_badge");b.classList.toggle("on",plus)}
 
 /* setari */
 $("fInst").addEventListener("click",()=>api.open_folder("instance",ver,loader));
 $("fHome").addEventListener("click",()=>api.open_folder("home"));
-$("cidSave").addEventListener("click",async()=>{await api.set_client_id($("cid").value);toast("Client ID salvat.");$("cidRow").hidden=true});
-$("logBtn").addEventListener("click",()=>{const d=$("dock");d.classList.toggle("open");$("logBtn").textContent=d.classList.contains("open")?"Jurnal ▼":"Jurnal ▲"});
+$("cidSave").addEventListener("click",async()=>{await api.set_client_id($("cid").value);toast(t("cid_saved"));$("cidRow").hidden=true;st.needs_client_id=false});
+$("logBtn").addEventListener("click",()=>{$("dock").classList.toggle("open");applyLang()});
+
+/* prima pornire: limba + conectare Microsoft */
+let pick="en";
+function showOnboarding(step){
+  $("onb").classList.add("on");
+  $("step1").hidden=step!==1;$("step2").hidden=step!==2;
+  $("onbCid").hidden=!st.needs_client_id;$("onbWait").hidden=true;
+  if(step===1){
+    $("langs").innerHTML=Object.entries(LANG_NAMES).map(([c,n])=>`<button data-lang="${c}" aria-pressed="${c===pick}">${n}</button>`).join("");
+  }
+}
+$("langs").addEventListener("click",e=>{const b=e.target.closest("[data-lang]");if(!b)return;pick=b.dataset.lang;lang=pick;applyLang();
+  document.querySelectorAll("#langs button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.lang===pick?"true":"false"))});
+$("onbNext").addEventListener("click",async()=>{lang=pick;await api.set_lang(lang);applyLang();if(st.account)$("onb").classList.remove("on");else showOnboarding(2)});
+$("onbLogin").addEventListener("click",async()=>{
+  if(st.needs_client_id){const c=$("onbCidIn").value.trim();if(!c){$("onbCidIn").focus();return}await api.set_client_id(c);st.needs_client_id=false;$("onbCid").hidden=true}
+  if(await doLogin())$("onbWait").hidden=false;
+});
 
 async function boot(){
   api=window.pywebview.api;
-  st=await api.get_state();plus=st.plus;badge();
+  st=await api.get_state();plus=st.plus;
+  lang=st.lang||"en";pick=lang;
   const c=st.cfg||{};ver=c.version||"1.8.9";setLoader(c.loader||"forge");
   sw($("swPerf"),c.perf_mods!==false);sw($("swGfx"),c.low_gfx!==false);sw($("swClose"),!!c.close_on_play);sw($("swRam"),c.ram_auto!==false);
   if(c.ram)$("ram").value=c.ram;ramUi();
-  if(st.account){$("acctName").textContent=st.account;$("acctBtn").textContent="Ieși"}
-  $("pcTxt").textContent=`Calculator: ${st.ram_total} MB, ${st.cores} nuclee`;
-  $("price").textContent=st.price;$("perks").innerHTML=`<li><b>Tot ce are Gratuit, plus:</b></li>`+st.perks.map(p=>`<li>${esc(p)}</li>`).join("");
   $("appv").textContent=st.version;$("cidRow").hidden=!st.needs_client_id;if(c.plus_key)$("key").value=c.plus_key;
   $("sram").value=st.ram_total<=4608?1024:2048;$("sver").textContent=ver;
-  await fillVersions();
+  applyLang();
+  if(!st.lang)showOnboarding(1);else if(!st.account)showOnboarding(2);
+  fillVersions();
+  const u=await api.check_update();
+  if(u){$("updT").textContent=t("upd",{v:u.version});$("upd").classList.add("on");api.do_update()}
 }
+lang=(navigator.language||"en").slice(0,2);if(!I[lang])lang="en";
+applyLang();
 if(window.pywebview&&window.pywebview.api)boot();else window.addEventListener("pywebviewready",boot);
 
 /* insula din blocuri (banner) */
