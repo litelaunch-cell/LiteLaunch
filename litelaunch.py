@@ -71,8 +71,10 @@ PERF_MODS = {
 
 # ---------------------------------------------------------------- Gratuit / Plus
 SITE = "https://csaszardominicalexandru-cell.github.io/LiteLaunch/"
-# Server de licente Plus. Gol = Plus nu e lansat inca (toate functiile Plus apar blocate).
-PLUS_API = ""
+# Plati Plus prin Polar (polar.sh): Polar e vanzatorul oficial (se ocupa de TVA) si genereaza cheia Plus.
+# Se completeaza la build din variabilele de repository POLAR_ORG_ID si CHECKOUT_URL.
+POLAR_ORG_ID = ""
+CHECKOUT_URL = ""
 PRICE = "14,99 € o singura data  ·  ai Plus pentru totdeauna"
 # Actualizari automate: verifica ultimul release de pe GitHub la fiecare pornire.
 REPO = "csaszardominicalexandru-cell/LiteLaunch"
@@ -150,46 +152,35 @@ def check_update():
 
 
 def check_plus(cfg):
-    if not PLUS_API or not cfg.get("plus_key"):
+    """Verifica cheia Plus direct la Polar (endpoint public, fara cheie secreta in launcher)."""
+    key = (cfg.get("plus_key") or "").strip()
+    if not (POLAR_ORG_ID and key):
         return False
     try:
-        req = urllib.request.Request(PLUS_API, data=json.dumps({"key": cfg["plus_key"]}).encode(),
+        req = urllib.request.Request("https://api.polar.sh/v1/customer-portal/license-keys/validate",
+                                     data=json.dumps({"key": key, "organization_id": POLAR_ORG_ID}).encode(),
                                      headers={**UA, "Content-Type": "application/json"})
         with urllib.request.urlopen(req, timeout=15) as r:
-            return bool(json.load(r).get("active"))
+            return json.load(r).get("status") == "granted"
     except Exception:
         return False
 
 
-def modrinth_search(query, loader, mc_version):
-    facets = [["project_type:mod"], [f"categories:{loader}"], [f"versions:{mc_version}"]]
+PTYPES = {"mod": "mods", "resourcepack": "resourcepacks", "shader": "shaderpacks"}
+
+
+def shader_loader(loader):
+    return "optifine" if loader == "forge" else "iris"
+
+
+def modrinth_search(query, loader, mc_version, ptype="mod"):
+    facets = [[f"project_type:{ptype}"], [f"versions:{mc_version}"]]
+    if ptype == "mod":
+        facets.append([f"categories:{loader}"])
+    elif ptype == "shader":
+        facets.append([f"categories:{shader_loader(loader)}"])
     q = urllib.parse.urlencode({"query": query, "limit": 30, "index": "relevance", "facets": json.dumps(facets)})
     return http_json(f"https://api.modrinth.com/v2/search?{q}").get("hits", [])
-
-# ---------------------------------------------------------------- utilitare sistem
-
-def total_ram_mb():
-    try:
-        import psutil
-        return psutil.virtual_memory().total // (1024 * 1024)
-    except Exception:
-        pass
-    if platform.system() == "Windows":
-        import ctypes
-
-        class MS(ctypes.Structure):
-            _fields_ = [("dwLength", ctypes.c_ulong), ("dwMemoryLoad", ctypes.c_ulong),
-                        ("ullTotalPhys", ctypes.c_ulonglong), ("ullAvailPhys", ctypes.c_ulonglong),
-                        ("ullTotalPageFile", ctypes.c_ulonglong), ("ullAvailPageFile", ctypes.c_ulonglong),
-                        ("ullTotalVirtual", ctypes.c_ulonglong), ("ullAvailVirtual", ctypes.c_ulonglong),
-                        ("ullAvailExtendedVirtual", ctypes.c_ulonglong)]
-        m = MS(); m.dwLength = ctypes.sizeof(MS)
-        ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m))
-        return m.ullTotalPhys // (1024 * 1024)
-    try:
-        return os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") // (1024 * 1024)
-    except Exception:
-        return 4096
 
 
 def auto_ram_mb(mc_version):
@@ -347,15 +338,16 @@ def microsoft_refresh(client_id, refresh_token):
 
 # ---------------------------------------------------------------- moduri (Modrinth)
 
-def modrinth_install(slugs, loader, mc_version, mods_dir, log):
+def modrinth_install(slugs, loader, mc_version, mods_dir, log, loaders=None, deps=True):
     mods_dir.mkdir(parents=True, exist_ok=True)
+    loaders = loaders or [loader]
     done, todo = set(), list(slugs)
     while todo:
         slug = todo.pop(0)
         if slug in done:
             continue
         done.add(slug)
-        q = urllib.parse.urlencode({"loaders": json.dumps([loader]), "game_versions": json.dumps([mc_version])})
+        q = urllib.parse.urlencode({"loaders": json.dumps(loaders), "game_versions": json.dumps([mc_version])})
         try:
             versions = http_json(f"https://api.modrinth.com/v2/project/{slug}/version?{q}")
         except Exception:
@@ -373,7 +365,7 @@ def modrinth_install(slugs, loader, mc_version, mods_dir, log):
             log(f"  + {f['filename']}")
         else:
             log(f"  = {f['filename']} (already installed)")
-        for d in v.get("dependencies", []):
+        for d in v.get("dependencies", []) if deps else []:
             if d.get("dependency_type") == "required" and d.get("project_id"):
                 todo.append(d["project_id"])
 
@@ -470,7 +462,7 @@ class Api:
                 "lang": self._cfg.get("lang"), "first_run": not (self._cfg.get("lang") and a),
                 "ram_total": total_ram_mb(), "cores": os.cpu_count() or 2, "price": PRICE, "perks": PLUS_PERKS,
                 "needs_client_id": not (CLIENT_ID or self._cfg.get("client_id")), "hosting": bool(HOSTING_URL),
-                "langs": LANGS,
+                "langs": LANGS, "checkout": CHECKOUT_URL or (SITE + "#plus"),
                 "cfg": {k: self._cfg.get(k) for k in ("version", "loader", "ram", "ram_auto", "perf_mods", "low_gfx",
                                                      "close_on_play", "plus_key")}}
 
@@ -624,21 +616,36 @@ class Api:
             self._busy = False
 
     # ---- moduri
-    def search_mods(self, q, ver, loader):
-        if loader == "vanilla":
+    def search_mods(self, q, ver, loader, ptype="mod"):
+        ptype = ptype if ptype in PTYPES else "mod"
+        if loader == "vanilla" and ptype != "resourcepack":
             return {"error": "vanilla"}
         try:
-            hits = modrinth_search(q or "", loader, ver)
+            hits = modrinth_search(q or "", loader, ver, ptype)
             return {"hits": [{k: x.get(k) for k in ("slug", "title", "description", "downloads", "icon_url", "author")}
                              for x in hits]}
         except Exception as e:
             return {"error": str(e)}
 
-    def install_mod(self, slug, title, ver, loader):
+    def install_mod(self, slug, title, ver, loader, ptype="mod"):
+        ptype = ptype if ptype in PTYPES else "mod"
+        inst = INST_DIR / f"{ver}-{loader}"
+
         def work():
             try:
                 self._log(f"Installing {title}:")
-                modrinth_install([slug], loader, ver, INST_DIR / f"{ver}-{loader}" / "mods", self._log)
+                if ptype == "mod":
+                    modrinth_install([slug], loader, ver, inst / "mods", self._log)
+                elif ptype == "resourcepack":
+                    modrinth_install([slug], loader, ver, inst / "resourcepacks", self._log, loaders=["minecraft"], deps=False)
+                else:
+                    sl = shader_loader(loader)
+                    modrinth_install([slug], loader, ver, inst / "shaderpacks", self._log, loaders=[sl], deps=False)
+                    if sl == "iris":
+                        # shaderele pe Fabric au nevoie de Iris (+ Sodium)
+                        modrinth_install(["iris", "sodium"], loader, ver, inst / "mods", self._log)
+                    else:
+                        self._log("Shaders on Forge 1.8.9-1.12.2 need OptiFine (optifine.net) in the mods folder.")
                 self._emit("mod_installed", slug)
             except Exception as e:
                 self._log(f"ERROR: {e}"); self._emit("mod_failed", slug)
@@ -711,7 +718,7 @@ class Api:
 
     def activate(self, key):
         self._cfg["plus_key"] = (key or "").strip(); save_cfg(self._cfg)
-        if not PLUS_API:
+        if not POLAR_ORG_ID:
             return {"soon": True}
         self._plus = check_plus(self._cfg)
         return {"plus": self._plus}
