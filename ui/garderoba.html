@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LiteLaunch Garderobă</title>
+<meta name="claude:search" content="A cosmetics wardrobe for a game launcher with a game-version picker: a blocky 3D character rotates on a pedestal while you equip original hats, face items, wings, companions and auras. Each item has a price and an equip or buy button, the interface switches between ten languages, and the item models export as JSON for an in-game mod. Similar to the cosmetic shops of PvP game clients.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef1f4,#14171b);--panel:light-dark(#ffffff,#1d2228);--line:light-dark(#d9dee4,#2b323a);--ink:light-dark(#15191e,#e9edf1);--mut:light-dark(#5d6670,#8f99a4);--acc:#3fae5a;--acc2:light-dark(#2a8a43,#57c873);--gold:#e6b422}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+button,select{font:inherit;color:inherit}
+button:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px clamp(16px,3vw,32px);background:#14171b;color:#e9edf1}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px}
+.logo i{width:26px;height:26px;background:var(--acc);display:block;box-shadow:inset -6px -6px 0 #2a8a43,inset 6px 6px 0 #6fd58a}
+header h1{margin:0;font-size:clamp(26px,4vw,40px);line-height:1.05;font-weight:800;flex:1 1 auto}
+header h1 small{display:block;font-size:15px;font-weight:400;color:#8f99a4;margin-top:4px}
+header select{background:#1d2228;border:1px solid #2b323a;border-radius:8px;padding:10px 12px;min-height:44px;font-size:16px}
+</style>
+<header id="hdr">
+  <div class="logo"><i></i>LiteLaunch</div>
+  <h1><span id="t-title">Garderobă</span><small id="t-sub">Cosmetice originale LiteLaunch</small></h1>
+  <select id="ver" aria-label="Versiune Minecraft"></select>
+  <select id="lang" aria-label="Limba / Language"></select>
+</header>
+
+<style>
+main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:0;max-width:1400px;margin:0 auto}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+#stage{position:relative;min-height:440px;height:min(78vh,720px);background:radial-gradient(ellipse at 50% 35%,#2d5a46 0%,#1b3029 45%,#101a17 100%);overflow:hidden;cursor:grab;touch-action:pan-y}
+#stage:active{cursor:grabbing}
+#stage canvas{display:block;width:100%;height:100%}
+#hint{position:absolute;left:16px;bottom:14px;color:#cfe8d9;font-size:13px;background:#0008;padding:6px 10px;border-radius:6px}
+#worn{position:absolute;left:16px;top:14px;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100% - 32px)}
+#worn span{background:#000a;color:#fff;font-size:13px;padding:5px 9px;border-radius:6px}
+#loading{position:absolute;inset:0;display:grid;place-items:center;color:#cfe8d9}
+#vb{position:absolute;right:16px;top:14px;background:#3fae5a;color:#fff;font-size:13px;font-weight:700;padding:6px 10px;border-radius:6px}
+</style>
+<main>
+<section id="stage" aria-label="3D">
+  <div id="loading">Se încarcă previzualizarea 3D…</div>
+  <div id="worn"></div>
+  <div id="vb"></div>
+  <div id="hint">Trage ca să rotești</div>
+</section>
+
+<style>
+#side{background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+@media(max-width:860px){#side{border-left:0;border-top:1px solid var(--line)}}
+#tabs{display:flex;gap:6px;overflow-x:auto;padding:14px 16px 10px;border-bottom:1px solid var(--line);scroll-snap-type:x mandatory}
+#tabs button{flex:none;scroll-snap-align:start;border:1px solid var(--line);background:transparent;border-radius:999px;padding:9px 16px;min-height:44px;cursor:pointer;font-weight:500}
+#tabs button[aria-selected=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;padding:16px;align-content:start;overflow-y:auto;flex:1}
+.card{border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;background:var(--bg)}
+.card.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
+.sw{height:72px;border-radius:8px;display:grid;grid-template-columns:repeat(4,1fr);overflow:hidden;background:#1b3029;padding:12px;gap:4px}
+.sw b{display:block;border-radius:2px}
+.card h3{margin:0;font-size:16px;line-height:1.25;font-weight:500}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.price{font-weight:700}
+.own{font-size:13px;color:var(--acc2);font-weight:500}
+.card button{border:0;border-radius:8px;padding:10px 12px;min-height:44px;cursor:pointer;font-weight:700;background:var(--acc);color:#fff}
+.card button.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.card button.buy{background:var(--gold);color:#1a1400}
+#foot{padding:12px 16px 16px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--mut)}
+#foot .row button{border:1px solid var(--line);background:transparent;border-radius:8px;padding:9px 14px;min-height:44px;cursor:pointer}
+</style>
+<aside id="side">
+  <nav id="tabs" role="tablist"></nav>
+  <div id="grid"></div>
+  <div id="foot">
+    <div class="row"><button id="reset">Scoate tot</button><button id="exp">Modele pentru mod (JSON)</button></div>
+    <div id="t-sample">Prețuri și articole deținute: exemplu demonstrativ.</div>
+    <div id="t-capes">Pelerinele nu se vând, conform regulilor Mojang.</div>
+  </div>
+</aside>
+</main>
+
+<style>
+dialog{border:0;border-radius:14px;padding:0;max-width:min(560px,92vw);width:100%;background:var(--panel);color:var(--ink);box-shadow:0 20px 60px #0007}
+dialog::backdrop{background:#000a}
+.dlg{padding:20px;display:flex;flex-direction:column;gap:12px}
+.dlg h2{margin:0;font-size:22px}
+.dlg textarea{width:100%;height:240px;font:12px/1.4 ui-monospace,Consolas,monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px}
+.dlg .row button{border:0;border-radius:8px;padding:10px 16px;min-height:44px;cursor:pointer;font-weight:700;background:var(--acc);color:#fff}
+.dlg .row button.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+</style>
+<dialog id="dlg"><div class="dlg"><h2 id="dlg-h"></h2><div id="dlg-b"></div><div class="row" id="dlg-a"></div></div></dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+/* ---------- limbi ---------- */
+const LANGS=[["ro","Română"],["en","English"],["de","Deutsch"],["es","Español"],["fr","Français"],["it","Italiano"],["pt","Português"],["pl","Polski"],["ru","Русский"],["tr","Türkçe"]];
+const KEYS=["title","sub","equip","unequip","buy","owned","drag","sample","capes","export","copy","copied","buyText","close","reset","equipped"];
+const UI={
+ro:["Garderobă","Cosmetice originale LiteLaunch","Echipează","Scoate","Cumpără","Deținut","Trage ca să rotești","Prețuri și articole deținute: exemplu demonstrativ.","Pelerinele nu se vând, conform regulilor Mojang.","Modele pentru mod (JSON)","Copiază","Copiat","Plata va fi conectată la procesatorul de plăți. Acum e doar o previzualizare.","Închide","Scoate tot","Echipat"],
+en:["Wardrobe","Original LiteLaunch cosmetics","Equip","Remove","Buy","Owned","Drag to rotate","Prices and owned items: demo sample.","Capes are not sold, per Mojang's rules.","Models for the mod (JSON)","Copy","Copied","Payments will be connected to the payment provider. This is a preview only.","Close","Remove all","Equipped"],
+de:["Garderobe","Original LiteLaunch-Kosmetik","Anlegen","Ablegen","Kaufen","Im Besitz","Zum Drehen ziehen","Preise und Besitz: Demo-Beispiel.","Umhänge werden gemäß Mojang-Regeln nicht verkauft.","Modelle für den Mod (JSON)","Kopieren","Kopiert","Zahlungen werden mit dem Zahlungsanbieter verbunden. Dies ist nur eine Vorschau.","Schließen","Alles ablegen","Angelegt"],
+es:["Armario","Cosméticos originales LiteLaunch","Equipar","Quitar","Comprar","Tuyo","Arrastra para girar","Precios y objetos propios: ejemplo de demostración.","Las capas no se venden, según las reglas de Mojang.","Modelos para el mod (JSON)","Copiar","Copiado","Los pagos se conectarán al proveedor de pagos. Esto es solo una vista previa.","Cerrar","Quitar todo","Equipado"],
+fr:["Garde-robe","Cosmétiques originaux LiteLaunch","Équiper","Retirer","Acheter","Possédé","Glisser pour tourner","Prix et objets possédés : exemple de démo.","Les capes ne sont pas vendues, selon les règles de Mojang.","Modèles pour le mod (JSON)","Copier","Copié","Les paiements seront reliés au prestataire de paiement. Ceci n'est qu'un aperçu.","Fermer","Tout retirer","Équipé"],
+it:["Guardaroba","Cosmetici originali LiteLaunch","Equipaggia","Togli","Compra","Posseduto","Trascina per ruotare","Prezzi e oggetti posseduti: esempio dimostrativo.","I mantelli non sono in vendita, secondo le regole di Mojang.","Modelli per la mod (JSON)","Copia","Copiato","I pagamenti saranno collegati al fornitore di pagamenti. Questa è solo un'anteprima.","Chiudi","Togli tutto","Equipaggiato"],
+pt:["Guarda-roupa","Cosméticos originais LiteLaunch","Equipar","Remover","Comprar","Seu","Arraste para girar","Preços e itens possuídos: exemplo de demonstração.","Capas não são vendidas, conforme as regras da Mojang.","Modelos para o mod (JSON)","Copiar","Copiado","Os pagamentos serão ligados ao processador de pagamentos. Isto é só uma pré-visualização.","Fechar","Remover tudo","Equipado"],
+pl:["Garderoba","Oryginalne kosmetyki LiteLaunch","Załóż","Zdejmij","Kup","Posiadane","Przeciągnij, by obrócić","Ceny i posiadane przedmioty: przykład demonstracyjny.","Peleryny nie są sprzedawane zgodnie z zasadami Mojang.","Modele dla moda (JSON)","Kopiuj","Skopiowano","Płatności zostaną podłączone do operatora płatności. To tylko podgląd.","Zamknij","Zdejmij wszystko","Założone"],
+ru:["Гардероб","Оригинальная косметика LiteLaunch","Надеть","Снять","Купить","Есть","Потяните, чтобы вращать","Цены и купленные предметы: демо-пример.","Плащи не продаются по правилам Mojang.","Модели для мода (JSON)","Копировать","Скопировано","Оплата будет подключена к платёжному сервису. Сейчас это только предпросмотр.","Закрыть","Снять всё","Надето"],
+tr:["Gardırop","Orijinal LiteLaunch kozmetikleri","Kuşan","Çıkar","Satın al","Sahipsin","Döndürmek için sürükle","Fiyatlar ve sahip olunanlar: demo örneği.","Pelerinler Mojang kuralları gereği satılmaz.","Mod için modeller (JSON)","Kopyala","Kopyalandı","Ödemeler ödeme sağlayıcısına bağlanacak. Bu yalnızca bir önizleme.","Kapat","Hepsini çıkar","Kuşanıldı"]};
+const CATS={hat:["Pălării","Hats","Hüte","Sombreros","Chapeaux","Cappelli","Chapéus","Czapki","Шляпы","Şapkalar"],
+face:["Față","Face","Gesicht","Cara","Visage","Viso","Rosto","Twarz","Лицо","Yüz"],
+back:["Spate","Back","Rücken","Espalda","Dos","Schiena","Costas","Plecy","Спина","Sırt"],
+pet:["Însoțitori","Companions","Begleiter","Compañeros","Compagnons","Compagni","Companheiros","Towarzysze","Компаньоны","Yoldaşlar"],
+aura:["Aure","Auras","Auren","Auras","Auras","Aure","Auras","Aury","Ауры","Auralar"]};
+
+/* ---------- modele (unitate = 1 pixel de skin; origine la picioare, +z = fata) ---------- */
+const B=(p,s,c,x={})=>({p,s,c,...x});
+const mir=a=>a.map(q=>({...q,p:[-q.p[0],q.p[1],q.p[2]],...(q.r?{r:-q.r}:{}),...(q.g?{g:q.g.replace("L","R")}:{})}));
+const ring=(r,y,n,s,c,g,x={})=>Array.from({length:n},(_,i)=>{const a=i/n*Math.PI*2;return B([Math.cos(a)*r,y,Math.sin(a)*r],[s,s,s],c,{g,...x})});
+
+const ITEMS=[
+{id:"crystal_crown",cat:"hat",price:4.99,n:["Coroană de cristal","Crystal Crown","Kristallkrone","Corona de cristal","Couronne de cristal","Corona di cristallo","Coroa de cristal","Kryształowa korona","Хрустальная корона","Kristal Taç"],
+ parts:[B([0,33,4.3],[8.8,2,0.6],"#e6b422"),B([0,33,-4.3],[8.8,2,0.6],"#e6b422"),B([-4.3,33,0],[0.6,2,8.8],"#e6b422"),B([4.3,33,0],[0.6,2,8.8],"#e6b422"),
+  B([0,35.5,4.3],[1.2,3,1.2],"#7fe3ff",{e:1}),B([-3.6,35,4.3],[1,2,1],"#7fe3ff",{e:1}),B([3.6,35,4.3],[1,2,1],"#7fe3ff",{e:1}),
+  B([0,35,-4.3],[1,2,1],"#7fe3ff",{e:1}),B([-4.3,35,0],[1,2,1],"#ff7fd1",{e:1}),B([4.3,35,0],[1,2,1],"#ff7fd1",{e:1}),B([0,33,4.65],[1.4,1,0.3],"#d92b4b",{e:1})]},
+{id:"bucket_hat",cat:"hat",price:2.49,n:["Pălărie de pescar","Bucket Hat","Fischerhut","Gorro de pescador","Bob","Cappello da pescatore","Chapéu de pescador","Kapelusz rybacki","Панама","Balıkçı Şapkası"],
+ parts:[B([0,32.4,0],[11.5,1,11.5],"#7a8a4a"),B([0,34.6,0],[8.8,3.4,8.8],"#7a8a4a"),B([0,33.4,0],[9,1,9],"#3b2f22")]},
+{id:"neon_phones",cat:"hat",price:2.99,n:["Căști neon","Neon Headphones","Neon-Kopfhörer","Auriculares neón","Casque néon","Cuffie neon","Fones neon","Neonowe słuchawki","Неоновые наушники","Neon Kulaklık"],
+ parts:[B([0,32.6,0],[10.2,1,2],"#22262b"),B([-4.9,30.5,0],[0.8,4,1.4],"#22262b"),B([4.9,30.5,0],[0.8,4,1.4],"#22262b"),
+  B([-5,28,0],[1.6,3.4,3.4],"#22262b"),B([5,28,0],[1.6,3.4,3.4],"#22262b"),B([-5.85,28,0],[0.2,1.8,1.8],"#ff4f7b",{e:1}),B([5.85,28,0],[0.2,1.8,1.8],"#ff4f7b",{e:1})]},
+{id:"fire_ring",cat:"hat",price:5.99,n:["Inel de foc","Fire Ring","Feuerring","Anillo de fuego","Anneau de feu","Anello di fuoco","Anel de fogo","Ognisty pierścień","Огненное кольцо","Ateş Halkası"],
+ groups:{halo:{pivot:[0,36,0],anim:"spin"}},
+ parts:[...ring(4.6,36,12,1.2,"#ff8a1f","halo",{e:1}),...ring(4.6,36.9,6,0.7,"#ffd84a","halo",{e:1})]},
+{id:"miner_helmet",cat:"hat",price:1.99,n:["Cască de miner","Miner Helmet","Grubenhelm","Casco de minero","Casque de mineur","Casco da minatore","Capacete de mineiro","Kask górnika","Шахтёрская каска","Madenci Kaskı"],
+ parts:[B([0,33.2,0],[9,2.4,9],"#f2c230"),B([0,32.2,0],[9.4,0.6,9.4],"#d4a520"),B([0,32.2,5],[9,0.6,1.6],"#d4a520"),B([0,33,4.9],[2.6,2.2,1],"#dcdcdc"),B([0,33,5.45],[1.8,1.4,0.2],"#fff6b0",{e:1})]},
+{id:"retro_shades",cat:"face",price:1.99,n:["Ochelari retro","Retro Shades","Retro-Sonnenbrille","Gafas retro","Lunettes rétro","Occhiali retrò","Óculos retrô","Okulary retro","Ретро-очки","Retro Gözlük"],
+ parts:[B([0,28.5,4.2],[8.6,0.6,0.4],"#111"),B([-2,28,4.25],[3.2,1.8,0.4],"#111"),B([2,28,4.25],[3.2,1.8,0.4],"#111"),
+  B([-2,28,4.5],[2.6,1.2,0.1],"#2bd4ff",{e:1}),B([2,28,4.5],[2.6,1.2,0.1],"#ff4fd8",{e:1}),B([-4.35,28.5,1.6],[0.3,0.5,5.4],"#111"),B([4.35,28.5,1.6],[0.3,0.5,5.4],"#111")]},
+{id:"fox_mask",cat:"face",price:3.49,n:["Mască de vulpe","Fox Mask","Fuchsmaske","Máscara de zorro","Masque de renard","Maschera da volpe","Máscara de raposa","Maska lisa","Маска лисы","Tilki Maskesi"],
+ parts:[B([0,28,4.3],[8.2,5,0.6],"#f07c2b"),B([0,26.4,4.9],[3.2,2,1.2],"#fff4ea"),B([0,26.9,5.55],[1.2,0.8,0.2],"#2a1c14"),
+  B([-2.2,28.6,4.65],[1.6,0.6,0.2],"#2a1c14"),B([2.2,28.6,4.65],[1.6,0.6,0.2],"#2a1c14"),
+  B([-3,33.4,1.5],[2.2,2.8,1.2],"#f07c2b"),B([3,33.4,1.5],[2.2,2.8,1.2],"#f07c2b"),B([-3,33.2,2.15],[1.2,1.8,0.2],"#fff4ea"),B([3,33.2,2.15],[1.2,1.8,0.2],"#fff4ea")]},
+{id:"dragonfly_wings",cat:"back",price:6.49,n:["Aripi de libelulă","Dragonfly Wings","Libellenflügel","Alas de libélula","Ailes de libellule","Ali di libellula","Asas de libélula","Skrzydła ważki","Крылья стрекозы","Yusufçuk Kanatları"],
+ groups:{wL:{pivot:[-1,20,-2.6],anim:"flapL",amp:0.45},wR:{pivot:[1,20,-2.6],anim:"flapR",amp:0.45}},
+ parts:(()=>{const L=[B([-7.5,22.5,-2.8],[13,3.4,0.3],"#9fe8ff",{g:"wL",o:0.55}),B([-6.5,18.2,-2.8],[11,2.8,0.3],"#9fe8ff",{g:"wL",o:0.55}),
+  B([-7.5,22.5,-2.75],[13,0.3,0.35],"#3aa6c9",{g:"wL"}),B([-6.5,18.2,-2.75],[11,0.3,0.35],"#3aa6c9",{g:"wL"})];return[...L,...mir(L),B([0,20,-2.6],[2,6,1],"#2c6e8a")]})()},
+{id:"jetpack",cat:"back",price:5.49,n:["Rucsac-rachetă","Jetpack","Raketenrucksack","Mochila cohete","Jetpack","Zaino a razzo","Mochila a jato","Plecak odrzutowy","Реактивный ранец","Jetpack"],
+ fx:{type:"flame",at:[[-2.2,13.6,-5.6],[2.2,13.6,-5.6]]},
+ parts:[B([0,19.5,-3.6],[6,8,2.2],"#8d99a6"),B([-2.2,19.5,-5.6],[2.6,9,2.6],"#d1553b"),B([2.2,19.5,-5.6],[2.6,9,2.6],"#d1553b"),
+  B([-2.2,14.4,-5.6],[1.8,1.4,1.8],"#2b2f33"),B([2.2,14.4,-5.6],[1.8,1.4,1.8],"#2b2f33"),B([0,22,-4.8],[1.6,1.6,0.4],"#3fae5a",{e:1}),
+  B([-3.2,22,0],[0.6,0.8,4.6],"#5b6570"),B([3.2,22,0],[0.6,0.8,4.6],"#5b6570")]},
+{id:"crystal_wings",cat:"back",price:7.99,n:["Aripi de cristal","Crystal Wings","Kristallflügel","Alas de cristal","Ailes de cristal","Ali di cristallo","Asas de cristal","Kryształowe skrzydła","Хрустальные крылья","Kristal Kanatlar"],
+ groups:{wL:{pivot:[-1,20,-2.6],anim:"flapL",amp:0.18},wR:{pivot:[1,20,-2.6],anim:"flapR",amp:0.18}},
+ parts:(()=>{const L=[B([-6,24,-3],[9,1.6,1],"#b48cff",{g:"wL",r:28,e:1,o:0.85}),B([-7.4,21,-3],[11,1.6,1],"#c9adff",{g:"wL",r:8,e:1,o:0.85}),
+  B([-6.6,17.8,-3],[9,1.6,1],"#b48cff",{g:"wL",r:-14,e:1,o:0.85}),B([-5,15.2,-3],[6,1.4,1],"#9a6bff",{g:"wL",r:-32,e:1,o:0.85})];return[...L,...mir(L)]})()},
+{id:"cube_bot",cat:"pet",price:4.49,n:["Robo-cub","Cube Bot","Würfelbot","Robocubo","Robot cube","Robocubo","Robô-cubo","Robo-kostka","Робокуб","Küp Robot"],
+ groups:{bot:{pivot:[0,30,0],anim:"orbit"}},
+ parts:[B([11,30,0],[4,4,4],"#e8ecef",{g:"bot"}),B([11,30.5,2.05],[3,1,0.2],"#2b2f33",{g:"bot"}),B([10.2,30.5,2.2],[0.7,0.6,0.1],"#3fe0d0",{g:"bot",e:1}),
+  B([11.8,30.5,2.2],[0.7,0.6,0.1],"#3fe0d0",{g:"bot",e:1}),B([11,32.7,0],[0.4,1.4,0.4],"#555",{g:"bot"}),B([11,33.6,0],[0.9,0.9,0.9],"#ff5a5a",{g:"bot",e:1}),
+  B([11,27.6,0],[2,0.8,2],"#9aa4ad",{g:"bot"})]},
+{id:"fireflies",cat:"pet",price:3.99,n:["Licurici","Fireflies","Glühwürmchen","Luciérnagas","Lucioles","Lucciole","Vaga-lumes","Świetliki","Светлячки","Ateş Böcekleri"],
+ fx:{type:"fireflies",color:"#d9ff6b",count:16},parts:[]},
+{id:"leaf_swirl",cat:"aura",price:3.49,n:["Vârtej de frunze","Leaf Swirl","Blätterwirbel","Remolino de hojas","Tourbillon de feuilles","Vortice di foglie","Redemoinho de folhas","Wir liści","Вихрь листьев","Yaprak Girdabı"],
+ fx:{type:"leaves",count:18},parts:[]},
+{id:"personal_cloud",cat:"aura",price:2.99,n:["Nor personal","Personal Cloud","Eigene Wolke","Nube personal","Nuage perso","Nuvola personale","Nuvem pessoal","Własna chmurka","Личное облако","Kişisel Bulut"],
+ groups:{cloud:{pivot:[0,0,0],anim:"bob"}},
+ parts:[B([0,-0.6,0],[13,2,9],"#ffffff",{g:"cloud",o:0.92}),B([-5,0.2,2.5],[5,3,5],"#f2f6fa",{g:"cloud",o:0.92}),B([4.5,0.4,-1.5],[6,3.4,6],"#f2f6fa",{g:"cloud",o:0.92}),B([1,0.6,3.5],[5,2.6,4],"#ffffff",{g:"cloud",o:0.92})]}
+];
+const SLOTS=Object.keys(CATS);
+/* versiuni: launcherul ia lista exacta live de la Mojang; aici sunt familiile suportate de modul de cosmetice */
+const VERS=[["26.x","Fabric"],["1.21.x","Fabric"],["1.20.x","Fabric"],["1.19.x","Fabric"],["1.18.x","Fabric"],["1.17.x","Fabric"],["1.16.5","Fabric"],["1.12.2","Forge"],["1.8.9","Forge"],["1.7.10","Forge"]];
+const VL={ro:"Versiune",en:"Version",de:"Version",es:"Versión",fr:"Version",it:"Versione",pt:"Versão",pl:"Wersja",ru:"Версия",tr:"Sürüm"};
+
+/* ---------- stare ---------- */
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const nav=(navigator.language||"en").slice(0,2);
+let S={ver:"1.8.9",lang:LANGS.some(l=>l[0]===nav)?nav:"en",tab:"hat",eq:{hat:"crystal_crown",back:"dragonfly_wings"},owned:["crystal_crown","dragonfly_wings","bucket_hat","retro_shades"]};
+const saved=ls.get("ll-wardrobe",null);if(saved)S={...S,...saved};
+const persist=()=>ls.set("ll-wardrobe",S);
+
+const $=id=>document.getElementById(id);
+const li=()=>Math.max(0,LANGS.findIndex(l=>l[0]===S.lang));
+const t=k=>(UI[S.lang]||UI.en)[KEYS.indexOf(k)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=p=>new Intl.NumberFormat(S.lang,{style:"currency",currency:"EUR"}).format(p);
+const byId=id=>ITEMS.find(i=>i.id===id);
+
+$("ver").innerHTML=VERS.map(([v,l])=>`<option value="${v}">Minecraft ${v} · ${l}</option>`).join("");
+$("lang").innerHTML=LANGS.map(([c,n])=>`<option value="${c}">${n}</option>`).join("");
+
+function renderText(){
+  document.documentElement.lang=S.lang;$("lang").value=S.lang;
+  $("t-title").textContent=t("title");$("t-sub").textContent=t("sub");$("hint").textContent=t("drag");
+  $("t-sample").textContent=t("sample");$("t-capes").textContent=t("capes");$("reset").textContent=t("reset");$("exp").textContent=t("export");
+  document.title="LiteLaunch · "+t("title");
+  $("ver").value=S.ver;$("ver").setAttribute("aria-label",VL[S.lang]||"Version");
+  const vv=VERS.find(v=>v[0]===S.ver)||VERS[8];$("vb").textContent=`${VL[S.lang]||"Version"}: ${vv[0]} · ${vv[1]}`;
+}
+function renderTabs(){
+  $("tabs").innerHTML=SLOTS.map(c=>`<button role="tab" data-c="${c}" aria-selected="${c===S.tab}">${esc(CATS[c][li()])}</button>`).join("");
+}
+function swatch(it){
+  const cols=[...new Set(it.parts.map(p=>p.c))];
+  if(it.fx){cols.push(it.fx.color||"#7cc45a","#ffd84a")}
+  const list=Array.from({length:8},(_,i)=>cols[i%cols.length]||"#555");
+  return `<div class="sw">${list.map(c=>`<b style="background:${c}"></b>`).join("")}</div>`;
+}
+function renderGrid(){
+  $("grid").innerHTML=ITEMS.filter(i=>i.cat===S.tab).map(it=>{
+    const own=S.owned.includes(it.id),on=S.eq[it.cat]===it.id;
+    const btn=!own?`<button class="buy" data-buy="${it.id}">${esc(t("buy"))} · ${fmt(it.price)}</button>`
+      :on?`<button class="ghost" data-off="${it.cat}">${esc(t("unequip"))}</button>`:`<button data-on="${it.id}">${esc(t("equip"))}</button>`;
+    return `<article class="card${on?" on":""}">${swatch(it)}<h3>${esc(it.n[li()])}</h3>
+      <div class="row"><span class="price">${fmt(it.price)}</span>${own?`<span class="own">${esc(on?t("equipped"):t("owned"))}</span>`:""}</div>${btn}</article>`;
+  }).join("");
+  $("worn").innerHTML=SLOTS.filter(s=>S.eq[s]).map(s=>`<span>${esc(byId(S.eq[s]).n[li()])}</span>`).join("");
+}
+function renderAll(){renderText();renderTabs();renderGrid();persist();window.wearAll&&wearAll()}
+
+function dialog(title,bodyHTML,actions){
+  $("dlg-h").textContent=title;$("dlg-b").innerHTML=bodyHTML;$("dlg-a").innerHTML="";
+  actions.forEach(([label,fn,ghost])=>{const b=document.createElement("button");b.textContent=label;if(ghost)b.className="ghost";b.onclick=()=>fn(b);$("dlg-a").appendChild(b)});
+  const d=$("dlg");try{d.showModal()}catch(e){d.setAttribute("open","")}
+}
+const closeDlg=()=>{const d=$("dlg");try{d.close()}catch(e){d.removeAttribute("open")}};
+
+$("ver").onchange=e=>{S.ver=e.target.value;renderAll()};
+$("lang").onchange=e=>{S.lang=e.target.value;renderAll()};
+$("tabs").onclick=e=>{const b=e.target.closest("[data-c]");if(b){S.tab=b.dataset.c;renderTabs();renderGrid();persist()}};
+$("tabs").onkeydown=e=>{if(e.key!=="ArrowRight"&&e.key!=="ArrowLeft")return;const i=SLOTS.indexOf(S.tab)+(e.key==="ArrowRight"?1:-1);S.tab=SLOTS[(i+SLOTS.length)%SLOTS.length];renderTabs();renderGrid();$("tabs").querySelector(`[data-c="${S.tab}"]`).focus()};
+$("grid").onclick=e=>{
+  const on=e.target.closest("[data-on]"),off=e.target.closest("[data-off]"),buy=e.target.closest("[data-buy]");
+  if(on){const it=byId(on.dataset.on);S.eq[it.cat]=it.id;renderAll()}
+  if(off){delete S.eq[off.dataset.off];renderAll()}
+  if(buy){const it=byId(buy.dataset.buy);
+    dialog(`${t("buy")}: ${it.n[li()]} · ${fmt(it.price)}`,`<p>${esc(t("buyText"))}</p>`,[[t("close"),()=>{closeDlg();if(!S.owned.includes(it.id))S.owned.push(it.id);S.eq[it.cat]=it.id;renderAll()}]])}
+};
+$("reset").onclick=()=>{S.eq={};renderAll()};
+$("exp").onclick=()=>{
+  const data={format:"litelaunch-cosmetics",version:1,targets:VERS.map(([v,l])=>({minecraft:v,loader:l.toLowerCase()})),unit:"skin pixel, origin at feet, +y up, +z front",
+    items:ITEMS.map(({id,cat,price,n,groups,fx,parts})=>({id,cat,price_eur:price,name:{en:n[1],ro:n[0]},groups:groups||{},fx:fx||null,parts}))};
+  dialog(t("export"),`<textarea readonly id="json">${esc(JSON.stringify(data,null,1))}</textarea>`,
+   [[t("copy"),async b=>{try{await navigator.clipboard.writeText($("json").value);b.textContent=t("copied")}catch(e){$("json").select()}}],[t("close"),closeDlg,1]]);
+};
+
+if(location.hash==="#embed"){$("hdr").style.display="none";$("stage").style.height="100%";document.querySelector("main").style.height="100vh"}
+addEventListener("message",e=>{const l=e.data&&e.data.llLang;if(l&&UI[l]&&l!==S.lang){S.lang=l;renderAll()}});
+const hot=window.claude&&window.claude.hot;
+if(hot){hot.snapshot(()=>S);hot.ready(d=>{if(d&&d.lang)S={...S,...d};renderAll()})}else renderAll();
+
+/* ---------- 3D ---------- */
+if(window.THREE){
+  const stage=$("stage");$("loading").remove();
+  const R=new THREE.WebGLRenderer({antialias:true,alpha:true});R.setPixelRatio(Math.min(2,devicePixelRatio||1));
+  stage.prepend(R.domElement);
+  const scene=new THREE.Scene();
+  const cam=new THREE.PerspectiveCamera(32,1,1,500);
+  scene.add(new THREE.HemisphereLight(0xdff7ea,0x1b2a24,0.75));
+  const sun=new THREE.DirectionalLight(0xffffff,0.75);sun.position.set(30,60,40);scene.add(sun);
+  const rim=new THREE.DirectionalLight(0x9fe8ff,0.35);rim.position.set(-40,30,-40);scene.add(rim);
+
+  const texCache={};
+  function tex(hex){
+    if(texCache[hex])return texCache[hex];
+    const c=document.createElement("canvas");c.width=c.height=8;const g=c.getContext("2d");
+    const base=new THREE.Color(hex);
+    for(let y=0;y<8;y++)for(let x=0;x<8;x++){const k=0.9+((x*7+y*13)%5)*0.035;const col=base.clone().multiplyScalar(k);g.fillStyle="#"+col.getHexString();g.fillRect(x,y,1,1)}
+    const tx=new THREE.CanvasTexture(c);tx.magFilter=THREE.NearestFilter;tx.minFilter=THREE.NearestFilter;return texCache[hex]=tx;
+  }
+  function boxMesh(q){
+    const m=new THREE.MeshLambertMaterial({map:tex(q.c),transparent:!!q.o,opacity:q.o||1,emissive:q.e?new THREE.Color(q.c):0x000000,emissiveIntensity:q.e?0.75:0,depthWrite:!q.o});
+    const mesh=new THREE.Mesh(new THREE.BoxGeometry(q.s[0],q.s[1],q.s[2]),m);
+    if(q.r)mesh.rotation.z=q.r*Math.PI/180;return mesh;
+  }
+
+  const root=new THREE.Group();scene.add(root);
+  const ped=new THREE.Mesh(new THREE.CylinderGeometry(13,14,3,8),new THREE.MeshLambertMaterial({map:tex("#3a4450")}));ped.position.y=-3.6;scene.add(ped);
+  const pedTop=new THREE.Mesh(new THREE.CylinderGeometry(12.2,12.2,0.4,8),new THREE.MeshLambertMaterial({color:0x3fae5a,emissive:0x3fae5a,emissiveIntensity:0.35}));pedTop.position.y=-1.95;scene.add(pedTop);
+
+  /* personaj original */
+  const P=new THREE.Group();root.add(P);
+  const add=(parent,q,pivot=[0,0,0])=>{const m=boxMesh(q);m.position.set(q.p[0]-pivot[0],q.p[1]-pivot[1],q.p[2]-pivot[2]);parent.add(m);return m};
+  [B([0,28,0],[8,8,8],"#c98f65"),B([0,31.6,0],[8.2,1.2,8.2],"#3a2a1e"),B([0,28.5,-3.6],[8.2,6,1],"#3a2a1e"),B([-1.8,28,4.02],[1.4,1,0.1],"#1d3b5c"),B([1.8,28,4.02],[1.4,1,0.1],"#1d3b5c"),B([0,26,4.02],[2.4,0.5,0.1],"#8a5a40"),
+   B([0,18,0],[8,12,4],"#2f8f83"),B([0,14.5,0],[8.05,1,4.05],"#22685f"),
+   B([-2,6,0],[4,12,4],"#2d3550"),B([2,6,0],[4,12,4],"#2d3550"),B([-2,1,0.1],[4.1,2,4.2],"#1d1d1d"),B([2,1,0.1],[4.1,2,4.2],"#1d1d1d")].forEach(q=>add(P,q));
+  const arms=[-1,1].map(s=>{const g=new THREE.Group();g.position.set(s*6,22,0);P.add(g);
+    add(g,B([s*6,18,0],[4,12,4],"#2f8f83"),[s*6,22,0]);add(g,B([s*6,13,0],[4.05,2,4.05],"#c98f65"),[s*6,22,0]);return g});
+
+  let worn=[],fx=[];
+  function wear(it){
+    const gs={};
+    Object.entries(it.groups||{}).forEach(([k,v])=>{const g=new THREE.Group();g.position.set(...v.pivot);g.userData=v;P.add(g);gs[k]=g;worn.push(g)});
+    it.parts.forEach(q=>{const g=q.g&&gs[q.g];if(g)add(g,q,g.userData.pivot);else worn.push(add(P,q))});
+    if(it.fx)fx.push(makeFx(it.fx));
+  }
+  function makeFx(f){
+    const g=new THREE.Group();P.add(g);worn.push(g);const ps=[];
+    if(f.type==="flame"){for(let i=0;i<28;i++){const m=boxMesh({s:[0.9,0.9,0.9],c:i%3?"#ff8a1f":"#ffd84a",e:1,o:0.9});g.add(m);ps.push({m,at:f.at[i%2],life:Math.random()})}
+      return{g,step:dt=>ps.forEach(p=>{p.life+=dt*1.6;if(p.life>1)p.life-=1;const L=p.life;p.m.position.set(p.at[0]+Math.sin(L*20+p.at[0])*0.3,p.at[1]-L*6,p.at[2]);p.m.scale.setScalar(1.1-L);p.m.material.opacity=0.9*(1-L)})}}
+    if(f.type==="fireflies"){for(let i=0;i<f.count;i++){const m=boxMesh({s:[0.7,0.7,0.7],c:f.color,e:1});g.add(m);ps.push({m,a:Math.random()*6.3,r:8+Math.random()*6,y:6+Math.random()*26,sp:0.3+Math.random()*0.5,ph:Math.random()*6})}
+      return{g,step:(dt,T)=>ps.forEach(p=>{const a=p.a+T*p.sp;p.m.position.set(Math.cos(a)*p.r,p.y+Math.sin(T*1.3+p.ph)*2,Math.sin(a)*p.r);p.m.material.emissiveIntensity=0.4+0.6*Math.max(0,Math.sin(T*3+p.ph))})}}
+    if(f.type==="leaves"){const cs=["#5fae3a","#7cc45a","#3d8a2c","#c9d84a"];for(let i=0;i<f.count;i++){const m=boxMesh({s:[1.4,0.3,1],c:cs[i%4]});g.add(m);ps.push({m,a:i/f.count*6.28,h:i/f.count})}
+      return{g,step:(dt,T)=>ps.forEach(p=>{const h=(p.h+T*0.08)%1,a=p.a+T*1.2;p.m.position.set(Math.cos(a)*(10-h*2),h*34,Math.sin(a)*(10-h*2));p.m.rotation.set(T*2+p.a,a,T)})}}
+    return{g,step:()=>{}};
+  }
+  window.wearAll=()=>{worn.forEach(o=>o.parent&&o.parent.remove(o));worn=[];fx=[];SLOTS.forEach(s=>S.eq[s]&&wear(byId(S.eq[s])))};
+  wearAll();
+
+  /* rotire cu mouse/deget */
+  let rotY=0.5,vel=0,drag=false,lx=0,idle=0,zoom=1;
+  stage.addEventListener("pointerdown",e=>{drag=true;lx=e.clientX;idle=0;stage.setPointerCapture(e.pointerId)});
+  stage.addEventListener("pointermove",e=>{if(!drag)return;const dx=e.clientX-lx;lx=e.clientX;rotY+=dx*0.012;vel=dx*0.012});
+  stage.addEventListener("pointerup",()=>drag=false);stage.addEventListener("pointercancel",()=>drag=false);
+  stage.addEventListener("wheel",e=>{e.preventDefault();zoom=Math.min(1.6,Math.max(0.7,zoom+e.deltaY*0.001))},{passive:false});
+
+  const resize=()=>{const w=stage.clientWidth,h=stage.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()};
+  const ro=new ResizeObserver(resize);ro.observe(stage);resize();
+
+  const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let last=performance.now(),T=0;
+  function loop(now){
+    const dt=Math.min(0.05,(now-last)/1000);last=now;if(!reduce)T+=dt;
+    if(!drag){idle+=dt;vel*=0.92;rotY+=vel;if(idle>2.5&&!reduce)rotY+=dt*0.35}
+    root.rotation.y=rotY;
+    const d=78*zoom*(cam.aspect<0.8?1.35:1);cam.position.set(0,24,d);cam.lookAt(0,18,0);
+    P.position.y=Math.sin(T*2)*0.15;arms[0].rotation.x=Math.sin(T*1.6)*0.06;arms[1].rotation.x=-Math.sin(T*1.6)*0.06;
+    P.children.forEach(g=>{const u=g.userData;if(!u||!u.anim)return;const a=u.amp||0.4;
+      if(u.anim==="flapL")g.rotation.y=-(a*0.6+a*Math.sin(T*5));
+      if(u.anim==="flapR")g.rotation.y=(a*0.6+a*Math.sin(T*5));
+      if(u.anim==="spin")g.rotation.y=T*1.4;
+      if(u.anim==="orbit"){g.rotation.y=T*0.7;g.position.y=u.pivot[1]+Math.sin(T*2.2)*1.2}
+      if(u.anim==="bob")g.position.y=u.pivot[1]+Math.sin(T*1.5)*0.6});
+    fx.forEach(f=>f.step(dt,T));
+    R.render(scene,cam);requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+}else{$("loading").textContent="3D indisponibil"}
+}
+</script>
+</body>
+</html>
