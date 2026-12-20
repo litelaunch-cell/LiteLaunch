@@ -48,5 +48,3 @@ Name: "{autodesktop}\LiteLaunch"; Filename: "{app}\LiteLaunch.exe"; Tasks: deskt
 
 [Run]
 Filename: "{app}\LiteLaunch.exe"; Description: "{cm:LaunchProgram,LiteLaunch}"; Flags: nowait postinstall skipifsilent
-; dupa o actualizare automata (instalare silentioasa) launcherul porneste singur
-Filename: "{app}\LiteLaunch.exe"; Flags: nowait; Check: WizardSilent

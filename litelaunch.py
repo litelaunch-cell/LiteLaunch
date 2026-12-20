@@ -499,6 +499,11 @@ class Api:
         if not getattr(sys, "frozen", False) or platform.system() != "Windows":
             return None
         self._upd = check_update()
+        t = self._cfg.get("update_try") or {}
+        if self._upd and t.get("version") == self._upd["version"] and time.time() - t.get("at", 0) < 6 * 3600:
+            # am incercat deja aceasta versiune recent si tot ruleaza cea veche: nu mai intram in bucla
+            self._log(f"Update to {self._upd['version']} did not finish. Download it from the website.")
+            self._upd = None
         return self._upd
 
     def do_update(self):
@@ -509,7 +514,8 @@ class Api:
         def work():
             try:
                 import tempfile
-                dest = Path(tempfile.gettempdir()) / f"LiteLaunch-Setup-{upd['version']}.exe"
+                tmp = Path(tempfile.gettempdir())
+                dest = tmp / f"LiteLaunch-Setup-{upd['version']}.exe"
                 req = urllib.request.Request(upd["url"], headers=UA)
                 with urllib.request.urlopen(req, timeout=60) as resp, open(dest, "wb") as f:
                     total = int(resp.headers.get("Content-Length") or 0); got = 0
@@ -517,11 +523,25 @@ class Api:
                         f.write(chunk); got += len(chunk)
                         if total:
                             self._emit("update_progress", got / total)
-                # instalare silentioasa; installerul reporneste singur launcherul
-                subprocess.Popen([str(dest), "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CLOSEAPPLICATIONS"])
-                time.sleep(0.5)
-                if self._window:
-                    self._window.destroy()
+                # tinem minte incercarea, ca sa nu intram in bucla daca instalarea esueaza
+                self._cfg["update_try"] = {"version": upd["version"], "at": time.time()}
+                save_cfg(self._cfg)
+                # Un script separat asteapta inchiderea completa a launcherului (altfel .exe-ul e blocat),
+                # instaleaza silentios, apoi porneste launcherul nou.
+                exe = sys.executable
+                pids = sorted({os.getpid(), os.getppid()})
+                wait = "\r\n".join(
+                    f':w{p}\r\ntasklist /FI "PID eq {p}" 2>nul | find "{p}" >nul && (ping -n 2 127.0.0.1 >nul & goto w{p})'
+                    for p in pids)
+                bat = tmp / "litelaunch-update.cmd"
+                bat.write_text("@echo off\r\n" + wait + "\r\n"
+                               "ping -n 3 127.0.0.1 >nul\r\n"
+                               f'"{dest}" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /NOCANCEL\r\n'
+                               f'start "" "{exe}"\r\n'
+                               'del "%~f0"\r\n', encoding="ascii", errors="ignore")
+                subprocess.Popen(["cmd", "/c", str(bat)], creationflags=0x08000000,
+                                 close_fds=True)
+                time.sleep(0.3)
                 os._exit(0)
             except Exception as e:
                 self._log(f"Update failed: {e}"); self._emit("update_failed", str(e))
