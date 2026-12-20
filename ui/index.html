@@ -143,6 +143,9 @@ nav.side{background:var(--side);display:flex;flex-direction:column;align-items:c
 .empty{color:var(--mut);padding:40px 0;text-align:center}
 </style>
 <section class="page" id="p-mods">
+  <div class="seg" id="ptype" role="group" style="display:inline-flex;margin-bottom:12px">
+    <button data-pt="mod" aria-pressed="true" data-t="pt_mod"></button><button data-pt="resourcepack" aria-pressed="false" data-t="pt_rp"></button><button data-pt="shader" aria-pressed="false" data-t="pt_sh"></button>
+  </div>
   <div class="srch"><input id="mq" data-ph="mods_ph"><button class="btn g" id="mgo" data-t="search"></button></div>
   <div class="ctx" id="mctx"></div>
   <div class="grid" id="mgrid"><div class="empty" data-t="mods_hint"></div></div>
@@ -387,11 +390,19 @@ $("play").addEventListener("click",async()=>{
   $("play").disabled=true;$("play").textContent=t("starting");$("pbar").style.width="0";$("status").textContent=t("preparing");
 });
 
-/* moduri */
+/* moduri / resource packs / shadere */
+let ptype="mod";
+const PH={mod:"mods_ph",resourcepack:"rp_ph",shader:"sh_ph"};
+document.querySelectorAll("#ptype button").forEach(b=>b.addEventListener("click",()=>{
+  ptype=b.dataset.pt;document.querySelectorAll("#ptype button").forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"));
+  $("mq").dataset.ph=PH[ptype];$("mq").placeholder=t(PH[ptype]);
+  $("mgrid").innerHTML=`<div class="empty">${esc(ptype==="shader"?t("sh_hint"):t("mods_hint"))}</div>`;
+  if($("mq").value)searchMods();
+}));
 async function searchMods(){
   $("mctx").textContent=t("mods_for",{v:ver,l:loader});
   $("mgrid").innerHTML=`<div class="empty">${esc(t("searching"))}</div>`;
-  const r=await api.search_mods($("mq").value,ver,loader);
+  const r=await api.search_mods($("mq").value,ver,loader,ptype);
   if(r.error==="vanilla"){$("mgrid").innerHTML=`<div class="empty">${esc(t("mods_vanilla"))}</div>`;return}
   if(r.error){$("mgrid").innerHTML=`<div class="empty">${esc(t("error"))}: ${esc(r.error)}</div>`;return}
   if(!r.hits.length){$("mgrid").innerHTML=`<div class="empty">${esc(t("nothing"))}</div>`;return}
@@ -401,7 +412,7 @@ async function searchMods(){
 }
 $("mgo").addEventListener("click",searchMods);
 $("mq").addEventListener("keydown",e=>{if(e.key==="Enter")searchMods()});
-$("mgrid").addEventListener("click",e=>{const b=e.target.closest("[data-slug]");if(!b)return;b.textContent=t("installing");b.disabled=true;api.install_mod(b.dataset.slug,b.dataset.t2,ver,loader)});
+$("mgrid").addEventListener("click",e=>{const b=e.target.closest("[data-slug]");if(!b)return;b.textContent=t("installing");b.disabled=true;api.install_mod(b.dataset.slug,b.dataset.t2,ver,loader,ptype)});
 
 /* server */
 $("sstart").addEventListener("click",async()=>{
@@ -425,7 +436,7 @@ $("afl").addEventListener("click",async e=>{const b=e.target.closest("[data-af]"
   ver=b.dataset.af;setLoader("vanilla");const o=$("ver");if(![...o.options].some(x=>x.value===ver))o.add(new Option(ver,ver));o.value=ver;go("home");$("play").click()});
 
 /* plus */
-$("buy").addEventListener("click",()=>api.open_url("https://csaszardominicalexandru-cell.github.io/LiteLaunch/#plus"));
+$("buy").addEventListener("click",()=>api.open_url(st.checkout||"https://csaszardominicalexandru-cell.github.io/LiteLaunch/#plus"));
 $("act").addEventListener("click",async()=>{const r=await api.activate($("key").value);
   if(r.soon)toast(t("plus_soon"));else if(r.plus){plus=true;badge();tier();toast(t("plus_on"))}else toast(t("key_bad"))});
 function badge(){const b=$("badge");b.textContent=plus?"★ PLUS":t("free_badge");b.classList.toggle("on",plus)}
