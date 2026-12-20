@@ -54,7 +54,10 @@ a:focus-visible,select:focus-visible,.dl:focus-visible{outline:4px solid #fff;ou
     <div>
       <h1 data-i="1">Joacă pe ce ai.</h1>
       <p data-i="2">Launcher de Minecraft care face jocul să meargă și pe laptopul vechi. Pornește jocul original, cu contul tău Microsoft.</p>
+      <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center">
       <a class="dl" href="#"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M9 0h4v12h4l-6 7-6-7h4zM0 18h4v2h14v-2h4v4H0z" fill="currentColor"/></svg><span data-i="3">Descarcă pentru Windows</span></a>
+      <a class="dl buyp" href="#plus" style="background:#151517;color:var(--y);border-color:var(--y)">★ <span data-p="6">Vreau Plus</span></a>
+      </div>
       <div class="small" data-i="4">Gratuit · Windows 10 și 11</div>
     </div>
     <canvas id="isle" aria-label="Insulă plutitoare din blocuri"></canvas>
@@ -172,6 +175,8 @@ footer .wrap{display:flex;gap:16px;justify-content:space-between;flex-wrap:wrap;
 {
 /* === SCHIMBA AICI cu numele tau de pe GitHub === */
 const REPO="csaszardominicalexandru-cell/LiteLaunch";
+/* === Linkul paginii de cumparare Plus (Polar checkout link). Gol = duce la sectiunea Plus. === */
+const CHECKOUT="";
 
 const LANGS=[["ro","Română"],["en","English"],["de","Deutsch"],["es","Español"],["fr","Français"],["it","Italiano"],["pt","Português"],["pl","Polski"],["ru","Русский"],["tr","Türkçe"]];
 /* 0 nedefolosit | 1 titlu | 2 intro | 3 buton | 4 nota | 5-6 consola | 7-13 etichete consola | 14-15 versiuni | 16-18 garderoba | 19-25 intrebari | 26 subsol */
@@ -213,7 +218,10 @@ document.querySelectorAll("a.dl").forEach(el=>{
   /* descarcare directa: linkul GitHub "latest/download" trimite direct fisierul .exe */
   el.addEventListener("click",e=>{if(ready)return;e.preventDefault();toast()});
 });
-$("buyPlus").addEventListener("click",e=>{e.preventDefault();toast((P[lang]||P.en)[7])});
+document.querySelectorAll("#buyPlus,.buyp").forEach(b=>{
+  if(CHECKOUT){b.href=CHECKOUT;b.target="_blank";b.rel="noopener"}
+  else if(b.id==="buyPlus")b.addEventListener("click",e=>{e.preventDefault();toast((P[lang]||P.en)[7])});
+});
 function toast(msg){let t=$("toast");if(!t){t=document.createElement("div");t.id="toast";t.setAttribute("role","status");
   t.style.cssText="position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#151517;color:#f4efe6;border:3px solid #ffd23f;padding:14px 18px;font:500 16px Rubik,sans-serif;z-index:99;max-width:92vw";
   document.body.appendChild(t)}
