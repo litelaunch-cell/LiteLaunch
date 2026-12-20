@@ -137,6 +137,29 @@ def lan_ip():
         s.close()
 
 
+OFFICIAL_DIR = Path(os.environ.get("APPDATA") or Path.home()) / ".minecraft"
+
+
+def export_to_official(vid, gdir, jvm, mc):
+    """Pune profilul LiteLaunch in launcherul oficial Minecraft (contul se verifica acolo, prin Microsoft)."""
+    import shutil
+    src = MC_DIR / "versions" / vid
+    dst = OFFICIAL_DIR / "versions" / vid
+    if not dst.exists():
+        dst.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src / f"{vid}.json", dst / f"{vid}.json")
+        if (src / f"{vid}.jar").exists():
+            shutil.copy2(src / f"{vid}.jar", dst / f"{vid}.jar")
+    pf = OFFICIAL_DIR / "launcher_profiles.json"
+    data = json.loads(pf.read_text(encoding="utf-8"))
+    now = time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime())
+    data.setdefault("profiles", {})[f"litelaunch-{vid}"] = {
+        "name": f"LiteLaunch {mc}", "type": "custom", "created": now, "lastUsed": now,
+        "lastVersionId": vid, "gameDir": str(gdir), "icon": "Grass",
+        "javaArgs": " ".join(a for a in jvm if not a.startswith("-Dfml.ignore"))}
+    pf.write_text(json.dumps(data, indent=2), encoding="utf-8")
+
+
 def check_update():
     """Intoarce {version, url} daca pe GitHub e o versiune mai noua decat cea instalata."""
     try:
@@ -581,24 +604,30 @@ class Api:
         self.save(o); self._busy = True
         self._bg(self._play, o); return {"ok": True}
 
+    def _prepare(self, o):
+        """Instaleaza tot ce trebuie pentru o versiune, fara sa porneasca jocul (nu cere cont)."""
+        mc, loader = o["version"], o["loader"]
+        gdir = INST_DIR / f"{mc}-{loader}"; gdir.mkdir(parents=True, exist_ok=True)
+        vid = install_and_build(mc, loader, self._cb(), self._log)
+        if loader != "vanilla" and o.get("perf_mods", True):
+            if self._plus or is_pvp(mc):
+                self._emit("status", "Installing the performance pack...")
+                modrinth_install(PERF_MODS[loader], loader, mc, gdir / "mods", self._log)
+                if mc == "1.8.9" and loader == "forge":
+                    self._log("Tip: for 1.8.9 you can add OptiFine (optifine.net) to the mods folder yourself.")
+            else:
+                self._log("This version starts plain. ★ Plus gives it the full performance pack.")
+        if o.get("low_gfx", True):
+            apply_options(gdir, low_end_options(mc))
+        ram = int(o.get("ram") or auto_ram_mb(mc))
+        return vid, gdir, ram
+
     def _play(self, o):
         try:
-            mc, loader = o["version"], o["loader"]
-            gdir = INST_DIR / f"{mc}-{loader}"; gdir.mkdir(parents=True, exist_ok=True)
+            mc = o["version"]
             if not self._refresh():
                 raise RuntimeError("No valid session. Please sign in again.")
-            vid = install_and_build(mc, loader, self._cb(), self._log)
-            if loader != "vanilla" and o.get("perf_mods", True):
-                if self._plus or is_pvp(mc):
-                    self._emit("status", "Installing the performance pack...")
-                    modrinth_install(PERF_MODS[loader], loader, mc, gdir / "mods", self._log)
-                    if mc == "1.8.9" and loader == "forge":
-                        self._log("Tip: for 1.8.9 you can add OptiFine (optifine.net) to the mods folder yourself.")
-                else:
-                    self._log("This version starts plain. ★ Plus gives it the full performance pack.")
-            if o.get("low_gfx", True):
-                apply_options(gdir, low_end_options(mc))
-            ram = int(o.get("ram") or auto_ram_mb(mc))
+            vid, gdir, ram = self._prepare(o)
             a = self._cfg["account"]
             cmd = mll.command.get_minecraft_command(vid, str(MC_DIR), {
                 "username": a["name"], "uuid": a["id"], "token": a["access_token"],
@@ -610,6 +639,28 @@ class Api:
             self._emit("launched", mc)
             if o.get("close_on_play") and self._window:
                 time.sleep(1.5); self._window.destroy()
+        except Exception as e:
+            self._log(f"ERROR: {e}"); self._emit("failed", str(e))
+        finally:
+            self._busy = False
+
+    # ---- doar instalare / profil in launcherul oficial
+    def prepare_only(self, o, official=False):
+        if self._busy:
+            return {"error": "busy"}
+        if official and not (OFFICIAL_DIR / "launcher_profiles.json").exists():
+            return {"error": "no_official"}
+        self.save(o); self._busy = True
+        self._bg(self._prepare_job, o, official); return {"ok": True}
+
+    def _prepare_job(self, o, official):
+        try:
+            vid, gdir, ram = self._prepare(o)
+            if official:
+                export_to_official(vid, gdir, jvm_args(ram, o["version"]), o["version"])
+                self._emit("official_done", o["version"])
+            else:
+                self._emit("prepared", o["version"])
         except Exception as e:
             self._log(f"ERROR: {e}"); self._emit("failed", str(e))
         finally:
