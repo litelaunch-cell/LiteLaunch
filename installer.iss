@@ -58,3 +58,15 @@ begin
   Sleep(800);
   Result := True;
 end;
+
+// Limba aleasa in installer devine limba launcherului (doar la instalarea facuta de om, nu la update-ul automat).
+procedure CurStepChanged(CurStep: TSetupStep);
+var D: String;
+begin
+  if (CurStep = ssPostInstall) and (not WizardSilent) then
+  begin
+    D := ExpandConstant('{userappdata}\.litelaunch');
+    ForceDirectories(D);
+    SaveStringToFile(D + '\setup_lang.txt', ActiveLanguage, False);
+  end;
+end;

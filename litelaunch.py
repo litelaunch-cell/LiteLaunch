@@ -61,12 +61,18 @@ UA = {"User-Agent": f"LiteLaunch/{VERSION} (personal launcher)"}
 
 # Moduri de performanta (slug-uri Modrinth). Cele care nu exista pentru versiunea aleasa sunt sarite.
 PERF_MODS = {
-    "fabric": ["sodium", "lithium", "ferrite-core", "entityculling", "immediatelyfast",
-               "modernfix", "krypton", "dynamic-fps", "lazydfu", "memoryleakfix",
+    # Pachet mare de optimizare. Fiecare mod se instaleaza doar daca exista pentru versiunea aleasa;
+    # cele care nu exista sunt sarite automat. Am lasat deoparte modurile care se bat intre ele.
+    "fabric": ["fabric-api", "sodium", "sodium-extra", "reeses-sodium-options", "indium",
+               "lithium", "c2me-fabric", "ferrite-core", "modernfix", "starlight",
+               "entityculling", "moreculling", "immediatelyfast", "ebe", "badoptimizations",
+               "krypton", "vmp-fabric", "memoryleakfix", "lazydfu", "ksyxis", "clumps",
+               "dynamic-fps", "fastquit",
                # Hotwire: pornesti/opresti/adaugi moduri in timp ce joci (tasta H sau /hotwire)
                "irenehotwire"],
-    "forge": ["patcher", "embeddium", "ferrite-core", "entityculling", "modernfix",
-              "immediatelyfast", "memoryleakfix", "saturn"],
+    "forge": ["patcher", "embeddium", "canary", "radium", "ferrite-core", "modernfix", "starlight-forge",
+              "entityculling", "immediatelyfast", "memoryleakfix", "saturn", "clumps",
+              "ai-improvements", "fps-reducer", "smooth-boot-reloaded"],
 }
 
 # ---------------------------------------------------------------- Gratuit / Plus
@@ -261,6 +267,67 @@ def jvm_args(ram_mb, mc_version):
              "-Dsun.rmi.dgc.server.gcInterval=2147483646", "-Djava.net.preferIPv4Stack=true",
              "-Dfile.encoding=UTF-8"]
     return args
+
+
+_HW = None
+
+
+def detect_hw():
+    """Citeste procesorul, placa video si RAM-ul, apoi alege un nivel: low / mid / high."""
+    global _HW
+    if _HW:
+        return _HW
+    cores = os.cpu_count() or 2
+    ram = total_ram_mb()
+    cpu, gpus = platform.processor() or "", []
+    if platform.system() == "Windows":
+        try:
+            ps = ("$c=(Get-CimInstance Win32_Processor | Select-Object -First 1).Name;"
+                  "$g=(Get-CimInstance Win32_VideoController | ForEach-Object { $_.Name }) -join '|';"
+                  "Write-Output \"$c`n$g\"")
+            out = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True,
+                                 timeout=15, creationflags=0x08000000).stdout.strip().splitlines()
+            if out:
+                cpu = out[0].strip() or cpu
+            if len(out) > 1:
+                gpus = [g.strip() for g in out[1].split("|") if g.strip()]
+        except Exception:
+            pass
+    names = " ".join(gpus).lower()
+    discrete = any(k in names for k in ("geforce", "rtx", "gtx", "quadro", "radeon rx", "radeon pro", "arc a", "arc b"))
+    weak_igpu = any(k in names for k in ("hd graphics", "intel(r) hd", "uhd graphics 6", "gma")) and not discrete
+    if ram <= 4608 or cores <= 2 or (weak_igpu and ram <= 8704):
+        tier = "low"
+    elif discrete and ram >= 7800 and cores >= 4:
+        tier = "high"
+    else:
+        tier = "mid"
+    gpu = next((g for g in gpus if any(k in g.lower() for k in ("geforce", "rtx", "gtx", "radeon", "arc"))), gpus[0] if gpus else "")
+    _HW = {"cpu": cpu, "gpu": gpu, "ram": ram, "cores": cores, "tier": tier}
+    return _HW
+
+
+def vanilla_defaults(mc_version):
+    """Valorile normale din Minecraft: le punem inapoi peste setarile slabe din versiunile vechi de LiteLaunch."""
+    if is_old_version(mc_version):
+        return {"renderDistance": "12", "fancyGraphics": "true", "ao": "2", "mipmapLevels": "4",
+                "entityShadows": "true", "particles": "0", "renderClouds": "true", "bobView": "true", "maxFps": "120"}
+    return {"renderDistance": "12", "simulationDistance": "12", "graphicsMode": "1", "ao": "true",
+            "mipmapLevels": "4", "entityShadows": "true", "particles": "0", "renderClouds": '"true"',
+            "bobView": "true", "biomeBlendRadius": "2", "entityDistanceScaling": "1.0", "maxFps": "120"}
+
+
+def tuned_options(mc_version, tier):
+    """Setari pentru PC-ul tau. Pe un PC bun nu atingem grafica deloc."""
+    if tier == "high":
+        return {**vanilla_defaults(mc_version), "enableVsync": "false"}
+    if tier == "mid":
+        old = is_old_version(mc_version)
+        o = {**vanilla_defaults(mc_version), "renderDistance": "10", "enableVsync": "false", "maxFps": "260"}
+        if not old:
+            o["simulationDistance"] = "8"
+        return o
+    return low_end_options(mc_version)
 
 
 def low_end_options(mc_version):
@@ -486,10 +553,20 @@ class Api:
     # ---- stare
     def get_state(self):
         self._plus = check_plus(self._cfg)
+        sl = HOME / "setup_lang.txt"
+        if sl.exists():
+            try:
+                code = sl.read_text(encoding="utf-8", errors="ignore").strip().lower()
+                code = {"br": "pt"}.get(code, code)
+                if code in LANGS:
+                    self._cfg["lang"] = code; save_cfg(self._cfg)
+                sl.unlink()
+            except Exception:
+                pass
         a = self._cfg.get("account")
         return {"app": APP, "version": VERSION, "account": a["name"] if a else None, "plus": self._plus,
                 "lang": self._cfg.get("lang"), "first_run": not (self._cfg.get("lang") and a),
-                "ram_total": total_ram_mb(), "cores": os.cpu_count() or 2, "price": PRICE, "perks": PLUS_PERKS,
+                "ram_total": total_ram_mb(), "cores": os.cpu_count() or 2, "hw": detect_hw(), "price": PRICE, "perks": PLUS_PERKS,
                 "needs_client_id": not (CLIENT_ID or self._cfg.get("client_id")), "hosting": bool(HOSTING_URL),
                 "langs": LANGS, "checkout": CHECKOUT_URL or (SITE + "#plus"),
                 "cfg": {k: self._cfg.get(k) for k in ("version", "loader", "ram", "ram_auto", "perf_mods", "low_gfx",
@@ -666,8 +743,14 @@ class Api:
                     self._log("Tip: for 1.8.9 you can add OptiFine (optifine.net) to the mods folder yourself.")
             else:
                 self._log("This version starts plain. ★ Plus gives it the full performance pack.")
-        if o.get("low_gfx", True):
-            apply_options(gdir, low_end_options(mc))
+        marker = gdir / ".litelaunch-tuned"
+        if o.get("low_gfx", True) and not marker.exists():
+            hw = detect_hw()
+            apply_options(gdir, tuned_options(mc, hw["tier"]))
+            marker.write_text(hw["tier"], encoding="utf-8")
+            label = {"low": "light settings for a weak PC", "mid": "balanced settings",
+                     "high": "your graphics untouched"}[hw["tier"]]
+            self._log(f"Your PC: {hw['gpu'] or 'GPU ?'} · {hw['ram'] // 1024} GB RAM · {hw['cores']} cores -> {label}")
         ram = int(o.get("ram") or auto_ram_mb(mc))
         return vid, gdir, ram
 
