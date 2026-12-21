@@ -528,20 +528,28 @@ class Api:
                 save_cfg(self._cfg)
                 # Un script separat asteapta inchiderea completa a launcherului (altfel .exe-ul e blocat),
                 # instaleaza silentios, apoi porneste launcherul nou.
-                exe = sys.executable
+                installed = Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "LiteLaunch" / "LiteLaunch.exe"
                 pids = sorted({os.getpid(), os.getppid()})
+                logf = HOME / "update.log"
                 wait = "\r\n".join(
                     f':w{p}\r\ntasklist /FI "PID eq {p}" 2>nul | find "{p}" >nul && (ping -n 2 127.0.0.1 >nul & goto w{p})'
                     for p in pids)
                 bat = tmp / "litelaunch-update.cmd"
-                bat.write_text("@echo off\r\n" + wait + "\r\n"
+                bat.write_text("@echo off\r\n"
+                               f'echo %date% %time% start >> "{logf}"\r\n' + wait + "\r\n"
                                "ping -n 3 127.0.0.1 >nul\r\n"
-                               f'"{dest}" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /NOCANCEL\r\n'
-                               f'start "" "{exe}"\r\n'
-                               'del "%~f0"\r\n', encoding="ascii", errors="ignore")
-                subprocess.Popen(["cmd", "/c", str(bat)], creationflags=0x08000000,
-                                 close_fds=True)
-                time.sleep(0.3)
+                               f'"{dest}" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /NOCANCEL /CLOSEAPPLICATIONS /LOG="{tmp / "litelaunch-setup.log"}"\r\n'
+                               f'echo %date% %time% setup exit %errorlevel% >> "{logf}"\r\n'
+                               f'if exist "{installed}" (start "" "{installed}") else (start "" "{sys.executable}")\r\n'
+                               'del "%~f0"\r\n', encoding="mbcs" if os.name == "nt" else "utf-8", errors="ignore")
+                # procesul de update trebuie sa supravietuiasca inchiderii launcherului:
+                # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW (+ iesire din job daca se poate)
+                base = 0x00000008 | 0x00000200 | 0x08000000
+                try:
+                    subprocess.Popen(["cmd", "/c", str(bat)], creationflags=base | 0x01000000, close_fds=True)
+                except OSError:
+                    subprocess.Popen(["cmd", "/c", str(bat)], creationflags=base, close_fds=True)
+                time.sleep(0.5)
                 os._exit(0)
             except Exception as e:
                 self._log(f"Update failed: {e}"); self._emit("update_failed", str(e))
