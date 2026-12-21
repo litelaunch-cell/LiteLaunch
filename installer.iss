@@ -48,3 +48,13 @@ Name: "{autodesktop}\LiteLaunch"; Filename: "{app}\LiteLaunch.exe"; Tasks: deskt
 
 [Run]
 Filename: "{app}\LiteLaunch.exe"; Description: "{cm:LaunchProgram,LiteLaunch}"; Flags: nowait postinstall skipifsilent
+
+[Code]
+// Inchide orice LiteLaunch ramas pornit (si procesele lui), ca fisierele sa poata fi inlocuite.
+function InitializeSetup(): Boolean;
+var R: Integer;
+begin
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /T /IM LiteLaunch.exe', '', SW_HIDE, ewWaitUntilTerminated, R);
+  Sleep(800);
+  Result := True;
+end;
