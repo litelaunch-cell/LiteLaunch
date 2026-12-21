@@ -127,8 +127,8 @@ nav.side{background:var(--side);display:flex;flex-direction:column;align-items:c
       <div class="grow"><b data-t="opt_t"></b><small data-t="opt_d"></small></div>
       <button class="sw" id="swPerf" role="switch" aria-checked="true" aria-label="Optimizare"></button></div>
     <div class="q"><div class="ic" style="background:#4a3a1c"><svg width="20" height="20" viewBox="0 0 24 24" fill="#ffd23f"><path d="M3 5h18v12H3zm2 2v8h14V7zM8 19h8v2H8z"/></svg></div>
-      <div class="grow"><b data-t="gfx_t"></b><small data-t="gfx_d"></small></div>
-      <button class="sw" id="swGfx" role="switch" aria-checked="true" aria-label="Grafică PC slab"></button></div>
+      <div class="grow"><b data-t="gfx_t"></b><small data-t="gfx_d"></small><small id="hwInfo" style="display:block;opacity:.75"></small></div>
+      <button class="sw" id="swGfx" role="switch" aria-checked="true" aria-label="Graphics for my PC"></button></div>
   </div>
 </section>
 
@@ -492,7 +492,7 @@ async function boot(){
   st=await api.get_state();plus=st.plus;
   lang=st.lang||"en";pick=lang;
   const c=st.cfg||{};ver=c.version||"1.8.9";setLoader(c.loader||"forge");
-  sw($("swPerf"),c.perf_mods!==false);sw($("swGfx"),c.low_gfx!==false);sw($("swClose"),!!c.close_on_play);sw($("swRam"),c.ram_auto!==false);
+  sw($("swPerf"),c.perf_mods!==false);sw($("swGfx"),c.low_gfx!==false);if(st.hw){const h=st.hw;$("hwInfo").textContent=[h.gpu,Math.round(h.ram/1024)+" GB RAM",h.cores+" cores"].filter(Boolean).join(" · ")+"  ["+h.tier.toUpperCase()+"]"}sw($("swClose"),!!c.close_on_play);sw($("swRam"),c.ram_auto!==false);
   if(c.ram)$("ram").value=c.ram;ramUi();
   $("appv").textContent=st.version;$("cidRow").hidden=!st.needs_client_id;if(c.plus_key)$("key").value=c.plus_key;
   $("sram").value=st.ram_total<=4608?1024:2048;$("sver").textContent=ver;
