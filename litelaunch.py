@@ -70,14 +70,14 @@ PERF_MODS = {
 }
 
 # ---------------------------------------------------------------- Gratuit / Plus
-SITE = "https://csaszardominicalexandru-cell.github.io/LiteLaunch/"
+SITE = "https://litelaunch-cell.github.io/LiteLaunch/"
 # Plati Plus prin Polar (polar.sh): Polar e vanzatorul oficial (se ocupa de TVA) si genereaza cheia Plus.
 # Se completeaza la build din variabilele de repository POLAR_ORG_ID si CHECKOUT_URL.
 POLAR_ORG_ID = ""
 CHECKOUT_URL = ""
 PRICE = "14,99 € o singura data  ·  ai Plus pentru totdeauna"
 # Actualizari automate: verifica ultimul release de pe GitHub la fiecare pornire.
-REPO = "csaszardominicalexandru-cell/LiteLaunch"
+REPO = "litelaunch-cell/LiteLaunch"
 LANGS = ["en", "ro", "de", "es", "fr", "it", "pt", "pl", "ru", "tr"]
 # Server online 24/7: link de afiliat la o firma de hosting (comision pentru tine la fiecare server cumparat).
 # Gol = butonul arata "in curand". Pune aici linkul tau de afiliat dupa ce te inscrii in program.
