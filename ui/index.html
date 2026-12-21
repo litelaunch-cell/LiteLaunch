@@ -454,7 +454,7 @@ $("afl").addEventListener("click",async e=>{const b=e.target.closest("[data-af]"
   ver=b.dataset.af;setLoader("vanilla");const o=$("ver");if(![...o.options].some(x=>x.value===ver))o.add(new Option(ver,ver));o.value=ver;go("home");$("play").click()});
 
 /* plus */
-$("buy").addEventListener("click",()=>api.open_url(st.checkout||"https://csaszardominicalexandru-cell.github.io/LiteLaunch/#plus"));
+$("buy").addEventListener("click",()=>api.open_url(st.checkout||"https://litelaunch-cell.github.io/LiteLaunch/#plus"));
 $("act").addEventListener("click",async()=>{const r=await api.activate($("key").value);
   if(r.soon)toast(t("plus_soon"));else if(r.plus){plus=true;badge();tier();toast(t("plus_on"))}else toast(t("key_bad"))});
 function badge(){const b=$("badge");b.textContent=plus?"★ PLUS":t("free_badge");b.classList.toggle("on",plus)}
