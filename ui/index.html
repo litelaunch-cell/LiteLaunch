@@ -287,6 +287,7 @@ nav.side{background:var(--side);display:flex;flex-direction:column;align-items:c
     <div id="onbCid" hidden style="margin-bottom:16px"><p data-t="onb_cid" style="margin-bottom:8px"></p><input id="onbCidIn" style="width:100%;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px"></div>
     <button class="ms" id="onbLogin"><i><b style="background:#f25022"></b><b style="background:#7fba00"></b><b style="background:#00a4ef"></b><b style="background:#ffb900"></b></i><span data-t="onb_btn"></span></button>
     <p id="onbWait" style="margin-top:16px" hidden data-t="onb_wait"></p>
+    <p id="onbErr" style="margin-top:12px;color:#ff6b6b;font-weight:600" hidden></p>
     <p style="margin-top:18px"><button id="onbSkip" data-t="skip" style="border:0;background:transparent;color:var(--mut);text-decoration:underline;font-size:14px"></button></p></div>
 </div></div>
 <div class="ov" id="upd"><div class="box"><div class="logo"></div><h1 id="updT"></h1><p data-t="upd_d"></p><div class="upbar"><div id="updBar"></div></div></div></div>
@@ -337,6 +338,7 @@ window.LL={on(k,d){
   if(k==="log")log(d);
   if(k==="status")$("status").textContent=d;
   if(k==="progress")$("pbar").style.width=Math.min(100,d.v/d.m*100)+"%";
+  if(k==="login_failed"){const e=$("onbErr");if(e){e.textContent=d;e.hidden=false}const w=$("onbWait");if(w)w.hidden=true;toast(d);return}
   if(k==="account"){st.account=d;applyLang();toast(t("signed_as",{n:d}));if($("onb").classList.contains("on"))$("onb").classList.remove("on")}
   if(k==="launched"){$("play").disabled=false;$("play").textContent=t("play");$("status").textContent=t("launched");$("pbar").style.width="100%"}
   if(k==="failed"){$("play").disabled=false;$("play").textContent=t("play");$("dock").classList.add("open");toast(t("failed"))}
@@ -381,6 +383,7 @@ $("ram").addEventListener("change",()=>{tier();save()});
 
 /* cont */
 async function doLogin(){
+  {const e=$("onbErr");if(e)e.hidden=true}
   const r=await api.login();
   if(r&&r.error==="client_id"){return false}
   toast(t("browser_opened"));return true;
