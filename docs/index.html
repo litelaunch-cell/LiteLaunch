@@ -213,7 +213,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 
 const url=`https://github.com/${REPO}/releases/latest/download/LiteLaunch-Setup.exe`;
 const ready=!REPO.includes("NUMELE-TAU");
-document.querySelectorAll("a.dl").forEach(el=>{
+document.querySelectorAll("a.dl:not(.buyp):not(#buyPlus)").forEach(el=>{
   el.href=ready?url:"#";el.setAttribute("download","LiteLaunch-Setup.exe");
   /* descarcare directa: linkul GitHub "latest/download" trimite direct fisierul .exe */
   el.addEventListener("click",e=>{if(ready)return;e.preventDefault();toast()});
