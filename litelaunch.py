@@ -329,6 +329,8 @@ class _AuthHandler(BaseHTTPRequestHandler):
     result = None
 
     def do_GET(self):
+        if "code=" not in self.path and "error" not in self.path:
+            self.send_response(204); self.end_headers(); return
         _AuthHandler.result = f"{REDIRECT_URI}{self.path}"
         self.send_response(200)
         self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -342,7 +344,7 @@ class _AuthHandler(BaseHTTPRequestHandler):
 def microsoft_login(client_id, log):
     url, state, verifier = mll.microsoft_account.get_secure_login_data(client_id, REDIRECT_URI)
     _AuthHandler.result = None
-    srv = HTTPServer(("localhost", REDIRECT_PORT), _AuthHandler)
+    srv = HTTPServer(("127.0.0.1", REDIRECT_PORT), _AuthHandler)
     srv.timeout = 1
     webbrowser.open(url)
     log("Opened the browser for Microsoft sign-in...")
@@ -352,6 +354,10 @@ def microsoft_login(client_id, log):
     srv.server_close()
     if not _AuthHandler.result:
         raise RuntimeError("Sign-in timed out (5 minutes).")
+    q = urllib.parse.parse_qs(urllib.parse.urlparse(_AuthHandler.result).query)
+    if "error" in q:
+        raise RuntimeError("Microsoft: " + (q.get("error_description") or q["error"])[0])
+    log("Signed in at Microsoft, checking your Minecraft account...")
     code = mll.microsoft_account.parse_auth_code_url(_AuthHandler.result, state)
     return mll.microsoft_account.complete_login(client_id, None, REDIRECT_URI, code, verifier)
 
@@ -576,7 +582,22 @@ class Api:
                                        "refresh_token": acc.get("refresh_token")}
                 save_cfg(self._cfg); self._emit("account", acc["name"])
             except Exception as e:
-                self._log(f"Sign-in failed: {e}")
+                name = type(e).__name__
+                if name == "AccountNotOwnMinecraft":
+                    msg = "This Microsoft account does not own Minecraft Java Edition."
+                elif name in ("AzureAppNotPermitted", "InvalidAppId") or "403" in str(e):
+                    msg = "Mojang has not activated LiteLaunch yet. Try again in a few hours."
+                elif isinstance(e, OSError) and getattr(e, "winerror", None) == 10048:
+                    msg = "Port 28562 is busy. Close other LiteLaunch windows and try again."
+                else:
+                    msg = f"{name}: {e}"
+                self._log(f"Sign-in failed: {msg}")
+                try:
+                    with open(HOME / "litelaunch.log", "a", encoding="utf-8") as f:
+                        import traceback; f.write(time.strftime("%Y-%m-%d %H:%M:%S ") + "login\n" + traceback.format_exc() + "\n")
+                except Exception:
+                    pass
+                self._emit("login_failed", msg)
         self._bg(work); return {"ok": True}
 
     def logout(self):
