@@ -55,6 +55,7 @@ a:focus-visible,select:focus-visible,.dl:focus-visible{outline:4px solid #fff;ou
 @keyframes bob{50%{transform:translateY(-12px)}}
 
 </style>
+<div id="notyet" role="status" style="background:#ffd23f;color:#13180f;text-align:center;font:600 16px Rubik,sans-serif;padding:12px 16px;border-bottom:4px solid #13180f"></div>
 <header id="sky">
   <div class="wrap top">
     <a class="brand" href="#sky"><i></i>LiteLaunch</a>
@@ -244,10 +245,11 @@ $("lang").innerHTML=LANGS.map(([c,n])=>`<option value="${c}">${n}</option>`).joi
 
 let lang;try{lang=localStorage.getItem("ll-lang")}catch(e){}
 if(!lang){const n=(navigator.language||"en").slice(0,2);lang=T[n]?n:"en"}
+const NOTYET={"en": "LiteLaunch is not released yet — it's in testing. Launch coming soon!", "ro": "LiteLaunch nu este încă lansat — este în testare. Lansarea vine în curând!", "de": "LiteLaunch ist noch nicht veröffentlicht — es wird noch getestet. Bald verfügbar!", "es": "LiteLaunch aún no se ha lanzado — está en pruebas. ¡Muy pronto!", "fr": "LiteLaunch n'est pas encore sorti — il est en test. Bientôt disponible !", "it": "LiteLaunch non è ancora uscito — è in fase di test. In arrivo presto!", "pt": "O LiteLaunch ainda não foi lançado — está em testes. Em breve!", "pl": "LiteLaunch nie został jeszcze wydany — trwają testy. Już wkrótce!", "ru": "LiteLaunch ещё не вышел — идёт тестирование. Скоро запуск!", "tr": "LiteLaunch henüz yayınlanmadı — test aşamasında. Çok yakında!"};
 let S=[];
 function render(){
   S=(T[lang]||T.en).split("|");
-  document.documentElement.lang=lang;$("lang").value=lang;
+  document.documentElement.lang=lang;$("lang").value=lang;$("notyet").textContent="🚧 "+(NOTYET[lang]||NOTYET.en);
   document.querySelectorAll("[data-i]").forEach(el=>el.textContent=S[+el.dataset.i]);
   const p=P[lang]||P.en;
   document.querySelectorAll("[data-p]").forEach(el=>el.textContent=p[+el.dataset.p]);
