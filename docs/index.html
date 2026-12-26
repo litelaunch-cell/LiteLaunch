@@ -55,7 +55,7 @@ a:focus-visible,select:focus-visible,.dl:focus-visible{outline:4px solid #fff;ou
 @keyframes bob{50%{transform:translateY(-12px)}}
 
 </style>
-<div id="notyet" role="status" style="background:#ffd23f;color:#13180f;text-align:center;font:600 16px Rubik,sans-serif;padding:12px 16px;border-bottom:4px solid #13180f"></div>
+<div id="notyet" role="status" style="background:#7bd65a;color:#13180f;text-align:center;font:600 16px Rubik,sans-serif;padding:12px 16px;border-bottom:4px solid #13180f"></div>
 <header id="sky">
   <div class="wrap top">
     <a class="brand" href="#sky"><i></i>LiteLaunch</a>
@@ -245,11 +245,11 @@ $("lang").innerHTML=LANGS.map(([c,n])=>`<option value="${c}">${n}</option>`).joi
 
 let lang;try{lang=localStorage.getItem("ll-lang")}catch(e){}
 if(!lang){const n=(navigator.language||"en").slice(0,2);lang=T[n]?n:"en"}
-const NOTYET={"en": "LiteLaunch is not released yet — it's in testing. You can already install it, but you can't play yet. Launch coming soon!", "ro": "LiteLaunch nu este încă lansat — este în testare. Îl poți instala deja, dar încă nu te poți juca. Lansarea vine în curând!", "de": "LiteLaunch ist noch nicht veröffentlicht — es wird getestet. Du kannst es schon installieren, aber noch nicht spielen. Bald verfügbar!", "es": "LiteLaunch aún no se ha lanzado — está en pruebas. Ya puedes instalarlo, pero todavía no puedes jugar. ¡Muy pronto!", "fr": "LiteLaunch n'est pas encore sorti — il est en test. Tu peux déjà l'installer, mais pas encore jouer. Bientôt disponible !", "it": "LiteLaunch non è ancora uscito — è in fase di test. Puoi già installarlo, ma non puoi ancora giocare. In arrivo presto!", "pt": "O LiteLaunch ainda não foi lançado — está em testes. Já o podes instalar, mas ainda não podes jogar. Em breve!", "pl": "LiteLaunch nie został jeszcze wydany — trwają testy. Możesz go już zainstalować, ale jeszcze nie zagrasz. Już wkrótce!", "ru": "LiteLaunch ещё не вышел — идёт тестирование. Его уже можно установить, но играть пока нельзя. Скоро запуск!", "tr": "LiteLaunch henüz yayınlanmadı — test aşamasında. Şimdiden kurabilirsin ama henüz oynayamazsın. Çok yakında!"};
+const NOTYET={"en": "LiteLaunch is out! Download it free for Windows and sign in with your Microsoft account.", "ro": "LiteLaunch a fost lansat! Descarcă-l gratuit pentru Windows și conectează-te cu contul Microsoft.", "de": "LiteLaunch ist da! Kostenlos für Windows herunterladen und mit deinem Microsoft-Konto anmelden.", "es": "¡LiteLaunch ya está aquí! Descárgalo gratis para Windows e inicia sesión con tu cuenta Microsoft.", "fr": "LiteLaunch est sorti ! Télécharge-le gratuitement pour Windows et connecte-toi avec ton compte Microsoft.", "it": "LiteLaunch è uscito! Scaricalo gratis per Windows e accedi con il tuo account Microsoft.", "pt": "O LiteLaunch foi lançado! Descarrega-o grátis para Windows e entra com a tua conta Microsoft.", "pl": "LiteLaunch już jest! Pobierz go za darmo na Windows i zaloguj się kontem Microsoft.", "ru": "LiteLaunch вышел! Скачай его бесплатно для Windows и войди через аккаунт Microsoft.", "tr": "LiteLaunch çıktı! Windows için ücretsiz indir ve Microsoft hesabınla giriş yap."};
 let S=[];
 function render(){
   S=(T[lang]||T.en).split("|");
-  document.documentElement.lang=lang;$("lang").value=lang;$("notyet").textContent="🚧 "+(NOTYET[lang]||NOTYET.en);
+  document.documentElement.lang=lang;$("lang").value=lang;$("notyet").textContent="🎉 "+(NOTYET[lang]||NOTYET.en);
   document.querySelectorAll("[data-i]").forEach(el=>el.textContent=S[+el.dataset.i]);
   const p=P[lang]||P.en;
   document.querySelectorAll("[data-p]").forEach(el=>el.textContent=p[+el.dataset.p]);
