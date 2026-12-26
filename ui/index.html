@@ -35,6 +35,7 @@ nav.side{background:var(--side);display:flex;flex-direction:column;align-items:c
 <nav class="side" aria-label="Meniu">
   <div class="logo" title="LiteLaunch"></div>
   <button class="nb" data-p="home" aria-current="page"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg><span data-t="nav_home">Joacă</span></button>
+  <button class="nb" data-p="versions"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h16v4H4zm0 6h16v4H4zm0 6h16v4H4z"/></svg><span data-t="nav_versions">Versions</span></button>
   <button class="nb" data-p="mods"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 3h4v3a2 2 0 1 0 0 0h4v5h-2a2 2 0 1 0 0 4h2v6h-6v-2a2 2 0 1 0-4 0v2H4v-6h2a2 2 0 1 0 0-4H4V6h6z"/></svg><span data-t="nav_mods">Moduri</span></button>
   <button class="nb" data-p="server"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 4h18v6H3zm0 10h18v6H3zM6 6v2h2V6zm0 10v2h2v-2z"/></svg><span data-t="nav_server">Server</span></button>
   <button class="nb" data-p="events"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 2h2v2h8V2h2v2h3v18H3V4h3zm-1 8v10h14V10zm3 2h3v3H8z"/></svg><span data-t="nav_events">Evenimente</span></button>
@@ -146,6 +147,35 @@ nav.side{background:var(--side);display:flex;flex-direction:column;align-items:c
 .mod small{color:var(--mut)}
 .empty{color:var(--mut);padding:40px 0;text-align:center}
 </style>
+<section class="page" id="p-versions">
+<style>
+.vtool{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:6px 0 16px}
+.vtool input{flex:1 1 220px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 14px;color:var(--ink);font-size:15px;outline:none}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.vc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.vc.cur{border-color:var(--y);box-shadow:0 0 0 2px var(--y) inset}
+.vc h4{font:20px Bungee,sans-serif;margin:0;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.vc .tags{display:flex;gap:6px;flex-wrap:wrap;font-size:12px}
+.vc .tag{padding:2px 8px;border-radius:999px;background:var(--side);color:var(--mut)}
+.vc .tag.pvp{background:var(--y);color:#1a1400;font-weight:700}
+.vc .tag.ok{background:#1f4d2a;color:#9be58a}
+.vc .row{display:flex;gap:8px;margin-top:auto}
+.vc .row .btn{flex:1;padding:8px 10px;font-size:13px}
+.vmore{margin:16px auto 0;display:block}.vmore[hidden]{display:none}
+</style>
+  <div class="vtool">
+    <div class="seg" id="vkind">
+      <button data-k="pvp" aria-pressed="true" data-t="v_pvp">PvP</button>
+      <button data-k="rel" aria-pressed="false" data-t="v_rel">Releases</button>
+      <button data-k="snap" aria-pressed="false" data-t="v_snap">Snapshots</button>
+      <button data-k="af" aria-pressed="false" data-t="v_af">April Fools</button>
+      <button data-k="inst" aria-pressed="false" data-t="v_inst">Installed</button>
+    </div>
+    <input id="vq" type="search" data-ph="v_search" placeholder="Search version…">
+  </div>
+  <div class="vgrid" id="vgrid"></div>
+  <button class="btn vmore" id="vmore" hidden data-t="v_more">Show more</button>
+</section>
 <section class="page" id="p-mods">
   <div class="seg" id="ptype" role="group" style="display:inline-flex;margin-bottom:12px">
     <button data-pt="mod" aria-pressed="true" data-t="pt_mod"></button><button data-pt="resourcepack" aria-pressed="false" data-t="pt_rp"></button><button data-pt="shader" aria-pressed="false" data-t="pt_sh"></button>
@@ -329,6 +359,7 @@ function go(p){
   $("title").textContent=p==="plus"?t("title_plus"):t("nav_"+p);
   if(p==="wardrobe"&&!$("wf").src){$("wf").src="garderoba.html#embed";$("wf").onload=()=>$("wf").contentWindow.postMessage({llLang:lang},"*")}
   if(p==="events")loadAF();
+  if(p==="versions")loadVersionsPage();
   if(p==="server")$("sver").textContent=ver;
 }
 document.querySelectorAll(".nb").forEach(b=>b.addEventListener("click",()=>go(b.dataset.p)));
@@ -380,6 +411,39 @@ async function fillVersions(){
 $("ver").addEventListener("change",async e=>{ver=e.target.value;const s=await tier();setLoader(s.loader);save();$("sver").textContent=ver});
 $("showAll").addEventListener("change",fillVersions);$("snap").addEventListener("change",fillVersions);
 $("ram").addEventListener("change",()=>{tier();save()});
+
+
+/* versiuni */
+let VALL=null,vkind="pvp",vlimit=60;
+async function loadVersionsPage(){
+  if(!VALL){const r=await api.versions_overview();if(r.error){$("vgrid").textContent=r.error;return}VALL=r.versions}
+  renderVersions();
+}
+function renderVersions(){
+  const q=$("vq").value.trim().toLowerCase();
+  let L=VALL.filter(v=>vkind==="pvp"?(v.pvp&&v.kind==="rel"):vkind==="inst"?v.installed:v.kind===vkind);
+  if(q)L=L.filter(v=>v.id.toLowerCase().includes(q));
+  const shown=L.slice(0,vlimit);
+  $("vgrid").innerHTML=shown.map(v=>`<div class="vc${v.id===ver?" cur":""}"><h4>${esc(v.id)}${v.id===ver?`<span style="font:12px Rubik,sans-serif;color:var(--y)">${esc(t("v_selected"))}</span>`:""}</h4>
+   <div class="tags">${v.pvp?`<span class="tag pvp">PvP · ${esc(t("v_free"))}</span>`:""}${v.installed?`<span class="tag ok">✓ ${esc(t("v_installed"))}</span>`:""}<span class="tag">${esc(v.date)}</span></div>
+   <div class="row"><button class="btn y" data-sel="${esc(v.id)}">${esc(t("v_select"))}</button>${v.installed?"":`<button class="btn" data-ins="${esc(v.id)}">${esc(t("v_install"))}</button>`}</div></div>`).join("")||`<p style="color:var(--mut)">${esc(t("v_none"))}</p>`;
+  $("vmore").hidden=L.length<=vlimit;
+}
+async function pickVersion(id,andGo){
+  ver=id;
+  if(!$("showAll").checked&&![...$("ver").options].some(o=>o.value===id)){$("showAll").checked=true;$("snap").checked=!!VALL.find(v=>v.id===id&&v.kind!=="rel");await fillVersions()}
+  if(![...$("ver").options].some(o=>o.value===id)){const o=document.createElement("option");o.value=id;o.textContent=id;$("ver").appendChild(o)}
+  $("ver").value=id;const s=await tier();setLoader(s.loader);save();$("sver").textContent=ver;
+  if(andGo)go("home");
+}
+$("vgrid").addEventListener("click",async e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.sel){await pickVersion(b.dataset.sel,true)}
+  if(b.dataset.ins){await pickVersion(b.dataset.ins,false);$("prep").click();toast(t("v_installing",{v:b.dataset.ins}))}
+});
+document.querySelectorAll("#vkind button").forEach(b=>b.addEventListener("click",()=>{vkind=b.dataset.k;vlimit=60;document.querySelectorAll("#vkind button").forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"));renderVersions()}));
+$("vq").addEventListener("input",()=>{vlimit=60;renderVersions()});
+$("vmore").addEventListener("click",()=>{vlimit+=60;renderVersions()});
 
 /* cont */
 async function doLogin(){
@@ -491,7 +555,7 @@ async function boot(){
   api=window.pywebview.api;
   st=await api.get_state();plus=st.plus;
   lang=st.lang||"en";pick=lang;
-  const c=st.cfg||{};ver=c.version||"1.8.9";setLoader(c.loader||"forge");
+  const c=st.cfg||{};ver=c.version||"1.8.9";setLoader(c.loader||"fabric");
   sw($("swPerf"),c.perf_mods!==false);sw($("swGfx"),c.low_gfx!==false);if(st.hw){const h=st.hw;$("hwInfo").textContent=[h.gpu,Math.round(h.ram/1024)+" GB RAM",h.cores+" cores"].filter(Boolean).join(" · ")+"  ["+h.tier.toUpperCase()+"]"}sw($("swClose"),!!c.close_on_play);sw($("swRam"),c.ram_auto!==false);
   if(c.ram)$("ram").value=c.ram;ramUi();
   $("appv").textContent=st.version;$("cidRow").hidden=!st.needs_client_id;if(c.plus_key)$("key").value=c.plus_key;
