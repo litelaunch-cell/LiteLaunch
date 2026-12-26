@@ -70,6 +70,8 @@ PERF_MODS = {
                "dynamic-fps", "fastquit",
                # Hotwire: pornesti/opresti/adaugi moduri in timp ce joci (tasta H sau /hotwire)
                "irenehotwire"],
+    # 1.8.9 si alte versiuni vechi (Legacy Fabric): putine moduri exista, se instaleaza ce se gaseste
+    "legacy-fabric": ["legacy-fabric-api"],
     "forge": ["patcher", "embeddium", "canary", "radium", "ferrite-core", "modernfix", "starlight-forge",
               "entityculling", "immediatelyfast", "memoryleakfix", "saturn", "clumps",
               "ai-improvements", "fps-reducer", "smooth-boot-reloaded"],
@@ -210,6 +212,31 @@ def modrinth_search(query, loader, mc_version, ptype="mod"):
         facets.append([f"categories:{shader_loader(loader)}"])
     q = urllib.parse.urlencode({"query": query, "limit": 30, "index": "relevance", "facets": json.dumps(facets)})
     return http_json(f"https://api.modrinth.com/v2/search?{q}").get("hits", [])
+
+
+def total_ram_mb():
+    """RAM-ul total al calculatorului, in MB."""
+    try:
+        import psutil
+        return int(psutil.virtual_memory().total // (1024 * 1024))
+    except Exception:
+        pass
+    if platform.system() == "Windows":
+        try:
+            import ctypes
+
+            class MS(ctypes.Structure):
+                _fields_ = [("dwLength", ctypes.c_ulong), ("dwMemoryLoad", ctypes.c_ulong),
+                            ("ullTotalPhys", ctypes.c_ulonglong), ("ullAvailPhys", ctypes.c_ulonglong),
+                            ("ullTotalPageFile", ctypes.c_ulonglong), ("ullAvailPageFile", ctypes.c_ulonglong),
+                            ("ullTotalVirtual", ctypes.c_ulonglong), ("ullAvailVirtual", ctypes.c_ulonglong),
+                            ("ullAvailExtendedVirtual", ctypes.c_ulonglong)]
+            m = MS(); m.dwLength = ctypes.sizeof(MS)
+            ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m))
+            return int(m.ullTotalPhys // (1024 * 1024))
+        except Exception:
+            pass
+    return 4096
 
 
 def auto_ram_mb(mc_version):
@@ -380,15 +407,25 @@ def download(url, dest):
 
 
 def load_cfg():
-    try:
-        return json.loads(CFG_FILE.read_text(encoding="utf-8"))
-    except Exception:
-        return {}
+    for f in (CFG_FILE, Path(str(CFG_FILE) + ".bak")):
+        try:
+            return json.loads(f.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+    return {}
 
 
 def save_cfg(cfg):
+    """Scriere sigura: fisier temporar + inlocuire, plus o copie .bak (contul nu se mai pierde daca PC-ul se inchide brusc)."""
     HOME.mkdir(parents=True, exist_ok=True)
-    CFG_FILE.write_text(json.dumps(cfg, indent=2), encoding="utf-8")
+    data = json.dumps(cfg, indent=2)
+    tmp = Path(str(CFG_FILE) + ".tmp")
+    tmp.write_text(data, encoding="utf-8")
+    os.replace(tmp, CFG_FILE)
+    try:
+        Path(str(CFG_FILE) + ".bak").write_text(data, encoding="utf-8")
+    except Exception:
+        pass
 
 # ---------------------------------------------------------------- login Microsoft
 
@@ -476,25 +513,54 @@ def java_for(version_id):
         return None
 
 
+def needs_legacy_fabric(mc_version):
+    """Fabric normal merge de la 1.14; pentru 1.3 - 1.13.2 folosim Legacy Fabric."""
+    k = ver_key(mc_version)
+    return bool(k) and k[0] == 1 and len(k) > 1 and k[1] < 14
+
+
+def install_legacy_fabric(mc_version, cb, log):
+    log("Installing Legacy Fabric...")
+    loaders = http_json(f"https://meta.legacyfabric.net/v2/versions/loader/{mc_version}")
+    if not loaders:
+        raise RuntimeError(f"No Legacy Fabric build for {mc_version}.")
+    lv = loaders[0]["loader"]["version"]
+    prof = http_json(f"https://meta.legacyfabric.net/v2/versions/loader/{mc_version}/{lv}/profile/json")
+    vid = prof["id"]
+    vdir = MC_DIR / "versions" / vid; vdir.mkdir(parents=True, exist_ok=True)
+    (vdir / f"{vid}.json").write_text(json.dumps(prof), encoding="utf-8")
+    mll.install.install_minecraft_version(vid, str(MC_DIR), callback=cb)
+    return vid
+
+
 def install_and_build(mc_version, loader, cb, log):
+    """Instaleaza versiunea + loader-ul. Intoarce (id-ul versiunii, loader-ul folosit pentru moduri)."""
     log(f"Installing Minecraft {mc_version}...")
     mll.install.install_minecraft_version(mc_version, str(MC_DIR), callback=cb)
     java = java_for(mc_version)
     if loader == "fabric":
+        if needs_legacy_fabric(mc_version):
+            return install_legacy_fabric(mc_version, cb, log), "legacy-fabric"
         log("Installing Fabric...")
         lv = mll.fabric.get_latest_loader_version()
         mll.fabric.install_fabric(mc_version, str(MC_DIR), loader_version=lv, callback=cb, java=java)
-        return f"fabric-loader-{lv}-{mc_version}"
+        return f"fabric-loader-{lv}-{mc_version}", "fabric"
     if loader == "forge":
-        fv = mll.forge.find_forge_version(mc_version)
-        if not fv:
-            raise RuntimeError(f"No Forge build for {mc_version}.")
-        installed = mll.forge.forge_to_installed_version(fv)
-        if not (MC_DIR / "versions" / installed).exists():
-            log(f"Installing Forge {fv}...")
-            mll.forge.install_forge_version(fv, str(MC_DIR), callback=cb, java=java)
-        return installed
-    return mc_version
+        try:
+            fv = mll.forge.find_forge_version(mc_version)
+            if not fv:
+                raise RuntimeError(f"No Forge build for {mc_version}.")
+            installed = mll.forge.forge_to_installed_version(fv)
+            if not (MC_DIR / "versions" / installed).exists():
+                log(f"Installing Forge {fv}...")
+                mll.forge.install_forge_version(fv, str(MC_DIR), callback=cb, java=java)
+            return installed, "forge"
+        except Exception as e:
+            if needs_legacy_fabric(mc_version):
+                log(f"Forge {mc_version} can't be installed automatically ({e}). Using Legacy Fabric instead.")
+                return install_legacy_fabric(mc_version, cb, log), "legacy-fabric"
+            raise
+    return mc_version, "vanilla"
 
 # ---------------------------------------------------------------- interfata (HTML in fereastra launcherului)
 
@@ -710,6 +776,27 @@ class Api:
             out = [v for v in out if v["pvp"]]
         return {"versions": out}
 
+    def versions_overview(self):
+        """Toate versiunile pentru pagina Versiuni: release, snapshot, April Fools + ce e instalat."""
+        try:
+            self._load()
+        except Exception as e:
+            return {"error": str(e)}
+        inst = set()
+        try:
+            for d in INST_DIR.iterdir():
+                if d.is_dir() and "-" in d.name:
+                    inst.add(d.name.rsplit("-", 1)[0])
+        except Exception:
+            pass
+        out = []
+        for v in self._versions:
+            af = is_april_fools(v)
+            kind = "af" if af else ("snap" if v["type"] == "snapshot" else ("rel" if v["type"] == "release" else "old"))
+            out.append({"id": v["id"], "kind": kind, "pvp": is_pvp(v["id"]), "date": str(v.get("releaseTime", ""))[:10],
+                        "installed": v["id"] in inst})
+        return {"versions": out, "current": self._cfg.get("version")}
+
     def april_fools(self):
         try:
             self._load()
@@ -718,7 +805,7 @@ class Api:
         return [{"id": v["id"], "year": str(v.get("releaseTime"))[:4]} for v in self._versions if is_april_fools(v)]
 
     def suggest(self, ver):
-        return {"loader": "forge" if is_old_version(ver) else "fabric", "ram": auto_ram_mb(ver),
+        return {"loader": "fabric", "ram": auto_ram_mb(ver),
                 "full": self._plus or is_pvp(ver), "pvp": is_pvp(ver)}
 
     # ---- joc
@@ -734,11 +821,11 @@ class Api:
         """Instaleaza tot ce trebuie pentru o versiune, fara sa porneasca jocul (nu cere cont)."""
         mc, loader = o["version"], o["loader"]
         gdir = INST_DIR / f"{mc}-{loader}"; gdir.mkdir(parents=True, exist_ok=True)
-        vid = install_and_build(mc, loader, self._cb(), self._log)
-        if loader != "vanilla" and o.get("perf_mods", True):
+        vid, eff = install_and_build(mc, loader, self._cb(), self._log)
+        if eff != "vanilla" and o.get("perf_mods", True):
             if self._plus or is_pvp(mc):
                 self._emit("status", "Installing the performance pack...")
-                modrinth_install(PERF_MODS[loader], loader, mc, gdir / "mods", self._log)
+                modrinth_install(PERF_MODS.get(eff, []), eff, mc, gdir / "mods", self._log)
                 if mc == "1.8.9" and loader == "forge":
                     self._log("Tip: for 1.8.9 you can add OptiFine (optifine.net) to the mods folder yourself.")
             else:
